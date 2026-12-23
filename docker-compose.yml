@@ -1,0 +1,8 @@
+# PostgreSQL para desarrollar: docker compose up -d
+services:
+  base:
+    image: postgres:17
+    environment: { POSTGRES_USER: farmacia, POSTGRES_PASSWORD: farmacia, POSTGRES_DB: farmacia }
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['base:/var/lib/postgresql/data']
+volumes: { base: {} }

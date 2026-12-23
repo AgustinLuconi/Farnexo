@@ -1,0 +1,46 @@
+{
+  "name": "farnexo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gestión de farmacia: ventas con obra social, turnos de caja, stock por lote, proveedores y clientes. Proyecto de práctica.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/roboto": "^5.3.1",
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.5",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "node dev.mjs",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env src/servidor/index.ts",
+    "datos": "node --env-file-if-exists=.env src/servidor/cargar-datos.ts",
+    "test": "vitest run",
+    "simular": "node pruebas/simulacion.ts",
+    "tipos": "tsc",
+    "demo": "vite build -c vite.demo.config.ts"
+  }
+}
