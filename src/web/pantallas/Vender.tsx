@@ -7,7 +7,7 @@ import { exigeReceta, MEDIOS, NOMBRE_MEDIO, type Medio } from '../../compartido/
 import type { CotizacionRespuesta, ProductoResumen, TurnoDetalle } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos, type ErrorApi } from '../api.ts'
 import { conCliente, useVentas, ventaNueva, type Borrador } from '../borrador.ts'
-import { Campo, CampoPesos, Cantidad, Cargar, Envase, Etiqueta, Fallo, Opciones, Pantalla, plural, useDemorado, Vacio } from '../componentes/basicos.tsx'
+import { Campo, CampoPesos, Cantidad, Cargar, Envase, Etiqueta, Fallo, Opciones, Pantalla, plural, useDemorado } from '../componentes/basicos.tsx'
 import { BuscarProducto } from '../componentes/BuscarProducto.tsx'
 import { ElegirCliente } from '../componentes/ElegirCliente.tsx'
 import { AbrirTurno } from './Caja.tsx'
@@ -81,7 +81,7 @@ function Mostrador() {
   }
 
   return (
-    <Pantalla titulo="Vender" ancha accion={b.items.length > 0 && <>
+    <Pantalla titulo="Vender" ancha clase="vender" accion={b.items.length > 0 && <>
       <button type="button" className="simple" onClick={vaciar}>Vaciar venta</button>
       <button type="button" onClick={() => { nueva(); setPaso('productos') }}>Dejar en espera</button>
     </>}>
@@ -99,7 +99,7 @@ function Mostrador() {
 
         <div data-parte="productos" className="parte">
           <Buscador alElegir={agregar} />
-          {b.items.length === 0 ? <Vacio>Buscá un producto o pasá el lector de código de barras para empezar.</Vacio> : (
+          {b.items.length === 0 ? <p className="vacio ventaVacia">Buscá un producto o pasá el lector de código de barras para empezar.</p> : (
             <div className="lista carrito">
               {b.items.map((i) => {
                 const r = c?.renglones.find((x) => x.productoId === i.productoId)

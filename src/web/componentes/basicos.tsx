@@ -9,16 +9,16 @@ import type { ErrorApi } from '../api.ts'
 export { Envase } from './dibujos.tsx'
 
 /** La marca: dos piezas iguales que se unen y forman la cruz. */
-export const Cruz = () => <svg className="cruz" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 2h8a2 2 0 0 1 2 2v6L10 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h6V4a2 2 0 0 1 2-2z" fill="#00a651" transform="translate(-.7 -.7)" /><path d="M22 10h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6z" fill="#00713a" transform="translate(.7 .7)" /></svg>
+export const Cruz = () => <svg className="cruz" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 2h8a2 2 0 0 1 2 2v6L10 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h6V4a2 2 0 0 1 2-2z" className="piezaA" transform="translate(-.7 -.7)" /><path d="M22 10h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6z" className="piezaB" transform="translate(.7 .7)" /></svg>
 
 export const Logo = () => <strong className="logo"><Cruz />{NOMBRE_APP}</strong>
 
-export function Pantalla({ titulo, bajada, volver, accion, ancha, children }: {
-  titulo: string; bajada?: ReactNode; volver?: { a: string; texto: string }; accion?: ReactNode; ancha?: boolean; children: ReactNode
+export function Pantalla({ titulo, bajada, volver, accion, ancha, clase, children }: {
+  titulo: string; bajada?: ReactNode; volver?: { a: string; texto: string }; accion?: ReactNode; ancha?: boolean; clase?: string; children: ReactNode
 }) {
   useEffect(() => { document.title = `${titulo}, ${NOMBRE_APP}` }, [titulo])
   return (
-    <main className={ancha ? 'pantalla ancha' : 'pantalla'}>
+    <main className={['pantalla', ancha && 'ancha', clase].filter(Boolean).join(' ')}>
       {volver && <p className="migas"><Link to={volver.a} aria-label={`Volver a ${volver.texto}`}>{volver.texto}</Link><span aria-hidden="true">›</span><span>{titulo}</span></p>}
       <header className="cabezal">
         <div>

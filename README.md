@@ -2,7 +2,13 @@
 
 Gestión de una farmacia argentina, con las herramientas de una cadena: ventas con obra social, encargos para retirar, dos sucursales, turnos de caja, stock por lote, tratamientos crónicos, agenda y reportes.
 
-Es un proyecto de práctica. **No está certificado ni sirve para dispensar medicamentos reales.** Las personas, los laboratorios, las droguerías, las obras sociales, los precios y los porcentajes son inventados.
+![Inicio: ventas del día, últimos siete días y lo que hay para hacer](docs/capturas/inicio.png)
+
+| Vender | En el celular |
+|---|---|
+| ![Venta con promociones, cliente y cobro](docs/capturas/vender.png) | ![Carrito en el celular](docs/capturas/celular-vender.png) |
+
+**Todavía no sirve para dispensar medicamentos reales:** la validación de obras sociales y la factura son simuladas. [Qué falta](#qué-falta-para-usarla-en-una-farmacia). En la demo, las personas, los laboratorios, las droguerías, las obras sociales, los precios y los porcentajes son inventados.
 
 ## Probarla en tu computadora
 
@@ -26,7 +32,7 @@ Para usar un PostgreSQL propio, corré `docker compose up -d`, copiá `.env.exam
 | `npm run simular -- --dias=5 --semilla=1` | Diez personas trabajando a la vez en las dos sucursales, y 22 cuentas que tienen que cerrar cada día |
 | `npm run tipos` | Revisa los tipos |
 | `npm run build` y `npm start` | Versión final, todo en el puerto 3000 |
-| `npm run demo` | Arma en `dist/demo` la versión que corre entera en el navegador |
+| `npm run demo` | Arma en `dist/demo` la versión que corre entera en el navegador y guarda los cambios ahí |
 
 Para correr las pruebas contra PostgreSQL, definí `DATABASE_URL_PRUEBAS` con una base aparte: **se borra en cada corrida**.
 
@@ -55,6 +61,8 @@ Para correr las pruebas contra PostgreSQL, definí `DATABASE_URL_PRUEBAS` con un
 6. **Agenda:** horarios para vacunas, presión e inyectables, sin que dos citas se pisen.
 7. **Reportes:** ventas, margen, horas pico y plata parada en el estante, por sucursal o de toda la cadena.
 8. **Mostrador rápido:** ventas en espera, productos frecuentes, billetes sugeridos y un buscador general.
+
+**Para empezar de cero:** en una base vacía, la primera persona crea su farmacia y queda como titular. Desde Configuración suma a su equipo, las cajas, las sucursales, los laboratorios y los servicios; en Obras sociales carga los planes.
 
 La investigación, con sus fuentes, está en [docs/diseno.md](docs/diseno.md).
 
@@ -86,7 +94,9 @@ Decisiones de diseño:
 - **El cierre de caja es a ciegas.** Si no coincide, avisa sin decir cuánto falta.
 - **Lo reservado no se guarda: se calcula.** Sale de los encargos en preparación o listos, así no puede quedar desactualizado.
 - **La base cambia con migraciones.** `002_cadena.sql` suma las sucursales sin perder datos, y hay una prueba que lo comprueba con una base de la versión anterior.
-- **La demo corre la misma API en el navegador.** `app.ts` recibe la base desde afuera, así que da igual si es PostgreSQL o PGlite.
+- **La demo corre la misma API en el navegador.** `app.ts` recibe la base desde afuera, así que da igual si es PostgreSQL o PGlite. `guardado.ts` copia la base al navegador después de cada cambio.
+- **Una farmacia nueva se crea con un código.** Aparece en los registros del servidor, para que un desconocido que encuentre la dirección no se quede con ella.
+- **Siempre queda un titular.** Nadie se quita el permiso a sí mismo, y dos titulares que se lo quitan a la vez no lo logran los dos.
 
 ## Cómo se probó
 
@@ -107,7 +117,17 @@ Esas pruebas encontraron seis fallas, ya corregidas. La más interesante: dos ca
 
 Los pedidos no se envían a la droguería: se marcan como enviados. Los avisos a clientes tampoco se envían: la aplicación arma el mensaje y vos lo mandás. El mensaje de un tratamiento no nombra el medicamento. Con los datos de prueba, el control de encargos ofrece simular la lectura del código de barras.
 
-No incluye la trazabilidad de ANMAT, las notas de crédito, los medicamentos fraccionados ni los recetarios en papel. Los libros no reemplazan a los habilitados por la autoridad sanitaria.
+## Qué falta para usarla en una farmacia
+
+Casi todo depende de trámites y convenios de cada farmacia:
+
+1. **Factura electrónica de ARCA:** certificado digital y punto de venta. Se conecta en `simulados/facturador.ts`. También faltan las notas de crédito.
+2. **Validación de recetas:** convenio y credenciales con cada validador. Se conecta en `simulados/validador.ts`.
+3. **Trazabilidad de ANMAT:** no está hecha.
+4. **Libros:** los de la aplicación no reemplazan a los habilitados por la autoridad sanitaria.
+5. **Datos personales y de salud:** revisar con un profesional qué exige la ley, y tener copias de seguridad de la base que se hayan probado recuperar.
+
+Tampoco incluye medicamentos fraccionados ni recetarios en papel.
 
 ## Publicarla
 
@@ -119,7 +139,9 @@ Límites leídos el 23/12/2026 en la documentación de cada servicio. Cambian se
 | **[Render](https://render.com/docs/free)** con **[Neon](https://neon.com/docs/introduction/plans)** | 750 horas por mes. Se duerme a los 15 minutos y tarda cerca de un minuto en despertar. Neon da 1 GB por proyecto | Dos cuentas y el código en GitHub |
 | **Render solo** | Igual, pero su base gratis vence a los 30 días | Una cuenta. Sirve para una prueba corta |
 
-Pasos en Railway:
+### Una demo pública en Railway
+
+Pasos:
 
 1. Hacé un fork de este repositorio.
 2. Creá un proyecto desde tu fork y agregale una base PostgreSQL.
@@ -127,3 +149,7 @@ Pasos en Railway:
 4. Generá un dominio público.
 
 El paso 3 deja una demo con la clave a la vista que se renueva sola. **No uses `DATOS_EJEMPLO` con datos que quieras conservar.**
+
+### Una farmacia propia
+
+Igual que arriba, pero **sin** `DATOS_EJEMPLO` y con `CODIGO_INSTALACION`, un texto largo que elijas vos. Al abrir la aplicación por primera vez te lo pide para crear la farmacia. Si no lo definís, el servidor inventa uno y lo muestra en sus registros. Usá un plan que no borre la base y que haga copias de seguridad.

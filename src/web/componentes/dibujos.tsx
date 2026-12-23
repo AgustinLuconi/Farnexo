@@ -1,9 +1,9 @@
-/** Todos los dibujos de la aplicación, hechos para ella: productos, tareas e íconos de navegación. */
+/** Todos los dibujos de la aplicación, hechos para ella: productos e íconos de navegación. */
 import type { ReactNode } from 'react'
 
 /* ---------- Productos: como en una vidriera, cada uno con su envase ---------- */
 
-const COLORES = ['#e0452f', '#0b78b8', '#ef8a00', '#7a3fa0', '#00876a', '#cf2a6b', '#2f4ea3', '#5b8a1c']
+const COLORES = ['#c23f2b', '#1c6f9e', '#c97a0e', '#5d4a96', '#0d7a60', '#ad3560', '#294a87', '#5a7a27']
 /** El color sale del nombre: el mismo producto se ve igual en toda la aplicación. */
 export const colorDe = (nombre: string) => COLORES[[...nombre].reduce((t, l) => (t * 31 + l.codePointAt(0)!) % 9973, 7) % COLORES.length]!
 
@@ -55,24 +55,7 @@ export function Envase({ nombre, forma }: { nombre: string; forma: string }) {
   return <svg className="envase" viewBox="0 0 120 96" aria-hidden="true">{dibujo}</svg>
 }
 
-/* ---------- Tareas: figuras llenas para los pendientes del día ---------- */
-
-const V = '#00813c', C = '#9fdcb8', N = '#f07a1c', R = '#dc2b22', B = '#fff', G = '#33413a'
-const FIGURAS = {
-  encargo: <><path d="M14 22h36l3 32H11z" fill={N} /><path d="M23 26v-7a9 9 0 0 1 18 0v7" fill="none" stroke={G} strokeWidth="3" /><path d="M20 36h24v10H20z" fill={B} /></>,
-  listo: <><path d="M14 22h36l3 32H11z" fill={V} /><path d="M23 26v-7a9 9 0 0 1 18 0v7" fill="none" stroke={G} strokeWidth="3" /><path d="M23 40l6 6 12-12" fill="none" stroke={B} strokeWidth="4.5" /></>,
-  vencido: <><path d="M12 20h40v32H12z" fill={B} stroke={G} strokeWidth="2" /><path d="M12 40h40v12H12z" fill={R} /><path d="M12 20l7-7h40l-7 7z" fill="#e5eae7" stroke={G} strokeWidth="2" /><path d="M20 26l10 9m0-9l-10 9" stroke={R} strokeWidth="4" /></>,
-  receta: <><path d="M16 8h26l8 8v40H16z" fill={B} stroke={G} strokeWidth="2" /><path d="M42 8v8h8z" fill={C} /><path d="M29 18h5v5h5v5h-5v5h-5v-5h-5v-5h5z" fill={V} /><path d="M22 40h22M22 47h14" stroke={G} strokeWidth="3" /></>,
-  cita: <><path d="M10 14h44v40H10z" fill={B} stroke={G} strokeWidth="2" /><path d="M10 14h44v11H10z" fill={N} /><path d="M20 9v9M44 9v9" stroke={G} strokeWidth="4" /><path d="M29.5 30h5v5.5H40v5h-5.5V46h-5v-5.5H24v-5h5.5z" fill={V} /></>,
-  envio: <><path d="M6 18h32v28H6z" fill={V} /><path d="M38 27h11l9 10v9H38z" fill={N} /><path d="M43 31h5l5 6H43z" fill={B} /><circle cx="18" cy="47" r="6" fill={G} /><circle cx="46" cy="47" r="6" fill={G} /><path d="M12 28h16" stroke={B} strokeWidth="3" /></>,
-  tratamiento: <><path d="M12 14h40a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" fill={C} />{[18, 32, 46].map((x) => <circle key={x} cx={x} cy="24" r="5" fill={x === 18 ? V : B} />)}{[18, 32, 46].map((x) => <circle key={x} cx={x} cy="40" r="5" fill={B} />)}</>,
-  reponer: <><path d="M8 50h48v5H8zM8 28h48v5H8z" fill={G} /><path d="M12 14h11v14H12z" fill={V} /><path d="M25 18h9v10h-9z" fill={N} /><path d="M13 37h12v13H13z" fill={N} /><path d="M38 14h14v14H38zM30 37h20v13H30z" fill="none" stroke="#a9b6af" strokeWidth="2" strokeDasharray="4 3" /></>,
-  porVencer: <><path d="M8 24h32v28H8z" fill={B} stroke={G} strokeWidth="2" /><path d="M8 40h32v12H8z" fill={V} /><circle cx="43" cy="24" r="15" fill={N} /><circle cx="43" cy="24" r="10.5" fill={B} /><path d="M43 17v7l5 3" fill="none" stroke={G} strokeWidth="3" /></>,
-} satisfies Record<string, ReactNode>
-export type Figura = keyof typeof FIGURAS
-export const Tarea = ({ de }: { de: Figura }) => <svg viewBox="0 0 64 64" aria-hidden="true">{FIGURAS[de]}</svg>
-
-/* ---------- Íconos de navegación: solo donde ayudan a encontrar algo con el pulgar ---------- */
+/* ---------- Íconos de navegación: todos de línea, con el mismo grosor ---------- */
 
 const ICONOS = {
   buscar: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></>,
@@ -83,8 +66,24 @@ const ICONOS = {
   stock: <path d="M4 8h13v12H4zM4 8l3-4h13l-3 4M20 4v12l-3 4M4 14h13" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   vender: <><path d="M3 5h3l2.5 10h9L20 8H7" /><circle cx="10" cy="19" r="1.5" /><circle cx="16.5" cy="19" r="1.5" /></>,
+  caja: <path d="M4 10h16v10H4zM7 10V4h10v6M9 7h6M4 15h16M10.5 17.5h3" />,
+  ventas: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />,
+  agenda: <path d="M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5" />,
+  reponer: <path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 14v6h16v-6" />,
+  vencimientos: <path d="M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 7.5V12l3.5 2" />,
+  proveedores: <path d="M2.5 6h11v10.5h-11zM13.5 10h4l3.5 3.5v3h-7.5M7 16.5v2.5M17 16.5v2.5" />,
+  clientes: <path d="M9 11.5a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7zM2.5 20c0-4 3-5.5 6.5-5.5s6.5 1.5 6.5 5.5M16 5a3.3 3.3 0 0 1 0 6.3M18 15c2.3.6 3.5 2.2 3.5 5" />,
+  tratamientos: <path d="M10.5 20.5l10-10a4.6 4.6 0 0 0-6.5-6.5l-10 10a4.6 4.6 0 0 0 6.5 6.5zM9 9l6.5 6.5" />,
+  obras: <path d="M12 3l8 3v6c0 5-3.5 7.5-8 9c-4.5-1.5-8-4-8-9V6zM12 8.5v7M8.5 12h7" />,
+  promociones: <path d="M4 4h8l8.5 8.5l-8 8L4 12zM8 8h.01" />,
+  reportes: <path d="M4 20h16M7 20v-7M12 20V5M17 20v-10" />,
+  precios: <path d="M12 3v18M16.5 7c-1-1.5-2.5-2-4.5-2c-2.5 0-4.5 1-4.5 3.3c0 4.7 9.3 2.3 9.3 7.2c0 2.5-2.3 3.5-4.8 3.5c-2.3 0-4-.8-5-2.5" />,
+  libros: <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" />,
+  configuracion: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4" />,
+  salir: <path d="M10 4H5v16h5M14 8l4 4l-4 4M18 12H9.5" />,
   abrir: <path d="M7 10l5 5 5-5" />,
 } satisfies Record<string, ReactNode>
-export const Icono = ({ de }: { de: keyof typeof ICONOS }) => (
+export type NombreIcono = keyof typeof ICONOS
+export const Icono = ({ de }: { de: NombreIcono }) => (
   <svg className="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONOS[de]}</svg>
 )

@@ -138,6 +138,9 @@ describe('datos rotos', () => {
     ['/precios/simular', () => ({ laboratorioId: 1, porcentaje: 1, redondeo: 1 })], ['/proveedores', () => ({ nombre: 'Raro', cuit: '30-12345678-9', telefono: '', diasEntrega: 1, diasDevolucion: 1 })],
     ['/productos', () => ({ codigoBarras: '12345678', nombre: 'Raro', droga: 'x', unidades: 1, laboratorioId: 1, proveedorId: 1, condicion: 'libre', cronico: false, precio: 100, costo: 1, reserva: 0, objetivo: 1 })],
     ['/promociones', () => ({ nombre: 'Rara', tipo: 'porcentaje', valor: 1, productoId: 1, laboratorioId: null, desde: '2030-01-01', hasta: '2030-01-02', soloClub: false })], ['/presentaciones', () => ({ planId: 1, recetas: [999999] })],
+    ['/laboratorios', () => ({ nombre: 'Raro' })], ['/cajas', () => ({ nombre: 'Rara' })], ['/sucursales', () => ({ nombre: 'Rara', direccion: '' })], ['/servicios', () => ({ nombre: 'Raro', minutos: 10, precio: 1 })],
+    ['/equipo', () => ({ nombre: 'Raro', usuario: 'raro', rol: 'cajero', sucursalId: 999999, clave: 'una clave larga' })], ['/mi-clave', () => ({ actual: 'x', clave: 'una clave larga' })],
+    ['/planes', () => ({ obraSocial: 'Rara', nombre: 'Raro', cobertura: 1, coberturaCronica: 1, diasValidez: 1, maxProductos: 1, maxEnvases: 1, diasPresentar: 1, pideToken: false })],
   ]
   test('ningún dato raro hace fallar al servidor', async () => {
     const fallas: string[] = []

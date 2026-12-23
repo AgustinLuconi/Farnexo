@@ -110,7 +110,7 @@ test('cada sección abre sin errores y las listas no repiten claves', async () =
   const original = console.error
   console.error = (...m) => { quejas.push(m[0]) }
   await entrar('Titular')
-  for (const s of ['Stock', 'Caja', 'Ventas', 'Obras sociales', 'Clientes', 'Reponer', 'Encargos', 'Agenda', 'Tratamientos', 'Promociones', 'Reportes', 'Proveedores', 'Vencimientos', 'Libros', 'Precios', 'Configuración', 'Más', 'Inicio']) {
+  for (const s of ['Stock', 'Caja', 'Ventas', 'Obras sociales', 'Clientes', 'Reponer', 'Encargos', 'Agenda', 'Tratamientos', 'Promociones', 'Reportes', 'Proveedores', 'Vencimientos', 'Libros', 'Precios', 'Configuración', 'Mi cuenta', 'Inicio']) {
     await ir(s)
     await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
     expect(screen.queryByText('Probar de nuevo'), s).toBeNull()

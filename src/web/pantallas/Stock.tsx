@@ -7,7 +7,7 @@ import { NOMBRE_CONDICION, type Condicion } from '../../compartido/reglas.ts'
 import type { Opcion, ProductoDetalle, ProductoResumen, ProveedorResumen } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
 import {
-  Blister, Campo, CampoNumero, CampoPesos, Cargar, Dialogo, Envase, Etiqueta, EtiquetaCondicion, Fallo, Opciones, Pantalla, Seccion, useDemorado, Vacio,
+  Blister, Campo, CampoNumero, CampoPesos, Cargar, Dialogo, Envase, Etiqueta, EtiquetaCondicion, Fallo, Opciones, Pantalla, plural, Seccion, useDemorado, Vacio,
 } from '../componentes/basicos.tsx'
 import { Icono } from '../componentes/dibujos.tsx'
 import { useUsuario } from '../sesion.tsx'
@@ -37,7 +37,12 @@ export function Stock() {
       </div>
       <Cargar consulta={productos} vacio="No hay productos con ese texto. Probá con la droga o con menos palabras.">{(todos) => {
         const lista = todos.filter(FILTROS[filtro].sirve)
-        return lista.length === 0 ? <Vacio>Ningún producto cumple ese filtro.</Vacio> : <div className="vitrina">{lista.map((p) => <FichaProducto key={p.id} p={p} />)}</div>
+        return lista.length === 0 ? <Vacio>Ningún producto cumple ese filtro.</Vacio> : (
+          <div className="vitrina">
+            <div className="titulosTabla" aria-hidden="true"><span>{plural(lista.length, 'producto')}</span><span>Condición</span><span>Existencia</span><span>Precio</span></div>
+            {lista.map((p) => <FichaProducto key={p.id} p={p} />)}
+          </div>
+        )
       }}</Cargar>
       <Dialogo titulo="Agregar producto" abierto={nuevo} cerrar={() => setNuevo(false)}>
         <FormProducto alGuardar={(id) => navegar(`/stock/${id}`)} />
@@ -159,6 +164,8 @@ function FormProducto({ producto, alGuardar }: { producto?: ProductoDetalle; alG
     ({ id }) => alGuardar(id), 'Producto guardado')
   return (
     <form onSubmit={(e) => { e.preventDefault(); guardar.mutate(undefined) }}>
+      {laboratorios.data?.length === 0 && <p className="nota ojo">Primero cargá un laboratorio.<Link to="/configuracion">Ir a Configuración</Link></p>}
+      {proveedores.data?.length === 0 && <p className="nota ojo">Primero cargá quién te lo vende.<Link to="/proveedores">Ir a Proveedores</Link></p>}
       {texto('nombre', 'Nombre')}
       <div className="dos">{texto('droga', 'Droga')}{texto('concentracion', 'Concentración', false)}</div>
       <div className="dos">{texto('forma', 'Forma', false)}<CampoNumero etiqueta="Unidades por envase" valor={d.unidades} minimo={1} alCambiar={(unidades) => cambiar({ unidades })} /></div>
