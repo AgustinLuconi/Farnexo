@@ -66,7 +66,8 @@ test('pagar con dos medios', async () => {
 
 test('cerrar la caja contando billetes, con diferencia', async () => {
   await entrar('Caja')
-  expect(within(screen.getByRole('navigation')).queryByRole('link', { name: 'Precios' })).toBeNull()
+  // La caja no ve Precios ni en el menú lateral ni en la barra del celular.
+  for (const menu of screen.getAllByRole('navigation')) expect(within(menu).queryByRole('link', { name: 'Precios' })).toBeNull()
   await ir('Caja')
   await tocar('Cerrar turno')
   await escribir('$ 1.000', '3')
