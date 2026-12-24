@@ -520,7 +520,9 @@ dialog::backdrop { background: rgb(10 20 15 / 0.55); }
   /* En la venta, el buscador y los productos van lo más arriba posible. */
   .pantalla:has(.mostrador) { gap: 10px; padding-top: 10px; }
   .pantalla:has(.mostrador) .cabezal { flex-wrap: nowrap; min-height: 44px; }
-  .pantalla:has(.mostrador) .cabezal .botones { flex-wrap: nowrap; gap: 16px; }
+  .pantalla:has(.mostrador) .cabezal { gap: 12px; }
+  .pantalla:has(.mostrador) h1 { font-size: 1.1875rem; white-space: nowrap; }
+  .pantalla:has(.mostrador) .cabezal .botones { flex-wrap: nowrap; gap: 14px; }
   .pantalla:has(.mostrador) .cabezal button { padding: 0; border: 0; background: none; color: var(--verde); font-size: 0.9375rem; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
   form.mostrador { gap: 12px; }
   .mostrador:not(:has(.carrito)) .pasos, .mostrador:not(:has(.carrito)) [data-parte='productos'] > .vacio { display: none; }
