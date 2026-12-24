@@ -57,6 +57,21 @@ export function empezarVenta(b: Borrador) {
   escribir({ activa: b.clave, ventas: [...ventas, b] })
 }
 
+/** Suma un producto a la venta en curso desde otra pantalla. */
+export function agregarALaVenta(p: { id: number; nombre: string; forma: string; condicion: Condicion }) {
+  const g = leer()
+  const sumar = (b: Borrador): Borrador => ({
+    ...b,
+    items: b.items.some((i) => i.productoId === p.id)
+      ? b.items.map((i) => i.productoId === p.id ? { ...i, cantidad: i.cantidad + 1 } : i)
+      : [...b.items, { productoId: p.id, nombre: p.nombre, forma: p.forma, condicion: p.condicion, cantidad: 1 }],
+    // Si cambia la compra, el canje de puntos se vuelve a elegir.
+    segundo: b.segundo?.medio === 'puntos' ? null : b.segundo,
+  })
+  const activa = g.ventas.some((v) => v.clave === g.activa) ? g.activa : g.ventas[0]!.clave
+  escribir({ activa, ventas: g.ventas.map((v) => v.clave === activa ? sumar(v) : v) })
+}
+
 export function useVentas() {
   const [g, setG] = useState(leer)
   const guardar = (nuevo: Guardado) => { setG(nuevo); escribir(nuevo) }

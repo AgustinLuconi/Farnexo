@@ -10,6 +10,7 @@ import motorUrl from '../../node_modules/@electric-sql/pglite/dist/pglite.wasm?u
 import { useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
+import '@fontsource-variable/ibm-plex-sans/wght.css'
 import { crearApp } from '../servidor/app.ts'
 import { cargarEjemplo } from '../servidor/datos/ejemplo.ts'
 import { envolverPglite } from '../servidor/db-pglite.ts'

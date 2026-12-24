@@ -26,3 +26,6 @@ jobs:
         env: { DATABASE_URL_PRUEBAS: 'postgres://farmacia:farmacia@localhost:5432/pruebas' }
       - run: npm run build
       - run: npm run demo
+      - name: Guardar la demo compilada
+        uses: actions/upload-artifact@v4
+        with: { name: demo, path: dist/demo, retention-days: 14 }

@@ -35,7 +35,7 @@ test('un encargo de punta a punta: anotarlo, reservar, controlar cada envase, en
 
 test('dejar una venta en espera y atender a otro cliente', async () => {
   await entrar('Titular')
-  await ir('Vender')
+  await ir('Nueva venta')
   await escribir('Buscar producto para vender', 'suero')
   await tocar(/^Suero oral/)
   await tocar('Dejar en espera')
@@ -43,7 +43,7 @@ test('dejar una venta en espera y atender a otro cliente', async () => {
   await tocar(/^Protector solar/)
   await tocar(/^Cobrar \$/)
   await screen.findByText('Venta registrada.')
-  await ir('Vender')
+  await ir('Nueva venta')
   expect(await screen.findByLabelText('Cantidad de Suero oral en sobres')).toBeTruthy()
   expect(screen.queryByRole('group', { name: 'Ventas en espera' })).toBeNull()
 })
@@ -52,7 +52,7 @@ test('la promoción se descuenta sola y el socio del club paga con puntos', asyn
   const [socio] = await db.filas<{ nombre: string; puntos: number }>(
     'SELECT c.nombre, sum(m.puntos)::int AS puntos FROM cliente c JOIN movimiento_puntos m ON m.cliente_id = c.id WHERE c.club GROUP BY c.id HAVING sum(m.puntos) > 0 ORDER BY 2 DESC LIMIT 1')
   await entrar('Titular')
-  await ir('Vender')
+  await ir('Nueva venta')
   await escribir('Buscar producto para vender', 'protector')
   await tocar(/^Protector solar/)
   expect(await screen.findByText(/^Verano: 20 % en protector solar:/)).toBeTruthy()
@@ -104,7 +104,7 @@ test('traer stock de otra sucursal: una lo pide, la otra lo despacha', async () 
   await persona.click((await screen.findAllByRole('link', { name: new RegExp(`^${producto!.nombre}`) }))[0]!)
   await tocar('Pedir uno')
   await screen.findByText('Pedido a la otra sucursal')
-  await persona.click(screen.getAllByRole('button', { name: 'Sucursal Centro' })[0]!)
+  await tocar('Sucursal Centro')
   await tocar(/^Norte/)
   expect(await screen.findByText(/sucursal Norte$/)).toBeTruthy()
   await ir('Reponer')
@@ -119,4 +119,27 @@ test('el buscador general encuentra un cliente y lleva a su ficha', async () => 
   await escribir('Buscar en toda la farmacia', 'Silvia')
   await tocar(/^Silvia Páez/)
   expect(await screen.findByRole('heading', { level: 1, name: 'Silvia Páez' })).toBeTruthy()
+})
+
+test('en una pantalla ancha la ficha se ve al lado de la lista, y desde ahí se vende', async () => {
+  window.matchMedia = ((consulta: string) => ({ matches: true, media: consulta, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+  try {
+    await entrar('Titular')
+    await ir('Stock')
+    await persona.click(await screen.findByRole('link', { name: 'Ibuzonda 400' }))
+    const panel = screen.getByRole('complementary', { name: 'Producto elegido' })
+    expect(await within(panel).findByRole('heading', { name: 'Ibuzonda 400' })).toBeTruthy()
+    // La lista sigue a la vista.
+    expect(screen.getByRole('heading', { level: 1, name: 'Stock' })).toBeTruthy()
+    await persona.click(within(panel).getByRole('button', { name: 'Vender' }))
+    expect(await screen.findByLabelText('Cantidad de Ibuzonda 400')).toBeTruthy()
+    await tocar('Vaciar venta')
+    await ir('Clientes')
+    await persona.click(await screen.findByRole('link', { name: 'Silvia Páez' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Silvia Páez' })).toBeTruthy()
+    await ir('Encargos')
+    expect(await screen.findByRole('complementary', { name: 'Encargo elegido' })).toBeTruthy()
+  } finally {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  }
 })

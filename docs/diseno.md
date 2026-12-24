@@ -93,22 +93,22 @@ Las tablas están en [migraciones](../migraciones), con comentarios: `001_inicia
 
 ## 6. Pantallas
 
-En la computadora, una barra lateral fija con la sucursal, Vender y todas las secciones a un toque, y arriba el buscador general. En el teléfono, el encabezado se achica y hay una barra inferior con Inicio, Encargos, Vender en el centro, Stock y Más.
+En la computadora, un menú al costado con todas las secciones agrupadas y «Nueva venta» (F2) siempre primero. Arriba, el buscador general, si la caja está abierta, la sucursal y la persona. En el teléfono, una barra inferior con Inicio, Encargos, Nueva venta en el centro, Stock y Más.
 
-- **Vender** entra en una sola pantalla en la computadora: productos a la izquierda, cliente y cobro a la derecha. En el teléfono son tres pasos con el total siempre a la vista, y si falta un dato lleva hasta él. Mientras la venta está vacía, el buscador y lo que más sale quedan arriba de todo.
+- **Nueva venta** entra en una sola pantalla en la computadora: productos a la izquierda, con cuánto cubre la obra social y cuánto paga el cliente en cada uno, y cliente y cobro a la derecha. En el teléfono son tres pasos con el total siempre a la vista, y si falta un dato lleva hasta él. Mientras la venta está vacía, el buscador y lo que más sale quedan arriba de todo.
 - **Inicio** ordena por urgencia lo que hay para hacer, y cada línea lleva a donde se resuelve.
+- **Stock, Encargos y Clientes** muestran, con la pantalla ancha, la lista y al lado la ficha de lo elegido. Con menos lugar, la ficha se abre aparte.
+- **Caja** deja el conteo de billetes al costado de los movimientos, y sigue siendo a ciegas.
 
 ### El lenguaje visual
 
-La referencia es la gráfica farmacéutica suiza de mediados del siglo XX: una sola letra, mucho blanco, líneas finas y la información ordenada por tamaño. La primera versión tomaba el lenguaje de una tienda en línea, con carteles amarillos y fichas; se cambió porque en el mostrador se compara y se cobra, no se mira una vidriera.
+Es una herramienta de trabajo que se mira todo el día: tiene que ser sobria y rápida de leer.
 
-- **Listas con líneas, no tarjetas.** Una regla fuerte abre cada lista y una fina separa las filas. Stock es una tabla con condición, existencia y precio alineados.
-- **El tamaño dice qué importa.** Las ventas del día en Inicio y el total en Vender son lo más grande de su pantalla.
 - **El nombre es Farnexo,** de farmacia y nexo, porque la aplicación une sucursales, stock y obras sociales. El logo son dos piezas que se unen y forman la cruz.
-- **Los envases están dibujados por código,** en `src/web/componentes/dibujos.tsx`. La forma sale del tipo de producto, el color sale del nombre y la marca va impresa. Un producto nuevo ya tiene su dibujo.
-- **Los colores tienen trabajo.** Verde botella es la marca y lo más importante de cada pantalla. Verde vivo es acción. Naranja avisa y rojo es lo que no puede esperar. Los estados siempre llevan texto.
-- **La letra es TeX Gyre Heros,** una versión libre de la familia de Helvetica. Los números tienen el mismo ancho, para comparar precios.
-- **No hay animaciones.** Hay modo claro y oscuro, según el teléfono.
+- **Los colores tienen trabajo.** Verde es lo que se toca, lo elegido y la marca. Rojo es lo que no puede esperar. Naranja son los avisos. No hay color de adorno, y los estados siempre llevan texto.
+- **Tablas para comparar, tarjetas para agrupar.** Un solo tipo de tarjeta, blanca y con una línea fina, y nunca una adentro de otra.
+- **La letra es IBM Plex Sans.** Los números tienen el mismo ancho, para comparar precios.
+- **No hay animaciones ni dibujos de productos.** Los íconos ayudan a encontrar la sección. Hay modo claro y oscuro, según el dispositivo.
 
 ## 7. Tecnologías
 

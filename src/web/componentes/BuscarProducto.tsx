@@ -3,10 +3,10 @@ import { pesos } from '../../compartido/dinero.ts'
 import type { ProductoResumen } from '../../compartido/tipos.ts'
 import { pedir, useDatos } from '../api.ts'
 import { Icono } from './dibujos.tsx'
-import { Cargar, Envase, EtiquetaCondicion, useDemorado } from './basicos.tsx'
+import { Cargar, EtiquetaCondicion, useDemorado } from './basicos.tsx'
 
 /** Buscador con resultados al escribir. Sirve también con lector de código de barras: escribe el número y manda Enter. */
-export function BuscarProducto({ etiqueta, alElegir, sinStock }: { etiqueta: string; alElegir: (p: ProductoResumen) => void; sinStock?: (p: ProductoResumen) => ReactNode }) {
+export function BuscarProducto({ etiqueta, alElegir, sinStock, ayuda = 'Nombre, droga o código' }: { etiqueta: string; ayuda?: string; alElegir: (p: ProductoResumen) => void; sinStock?: (p: ProductoResumen) => ReactNode }) {
   const [texto, setTexto] = useState('')
   const buscado = useDemorado(texto.trim(), 180)
   const productos = useDatos<ProductoResumen[]>(buscado ? `/productos?q=${encodeURIComponent(buscado)}` : null)
@@ -18,8 +18,8 @@ export function BuscarProducto({ etiqueta, alElegir, sinStock }: { etiqueta: str
   }
   return (
     <div className="buscador">
-      <div className="buscar"><Icono de="buscar" />
-        <input type="search" aria-label={etiqueta} placeholder="Nombre, droga o código" value={texto} autoComplete="off" onChange={(e) => setTexto(e.target.value)}
+      <div className="buscar"><Icono de="codigo" />
+        <input type="search" aria-label={etiqueta} placeholder={ayuda} value={texto} autoComplete="off" onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (texto.trim()) void alApretarEnter() } }} />
       </div>
       {texto && buscado && (
@@ -27,13 +27,12 @@ export function BuscarProducto({ etiqueta, alElegir, sinStock }: { etiqueta: str
           <div className="lista resultados">
             {lista.slice(0, 12).map((p) => p.disponible > 0 || !sinStock ? (
               <button type="button" className="fila" key={p.id} onClick={() => elegir(p)}>
-                <Envase nombre={p.nombre} forma={p.forma} />
                 <span><strong>{p.nombre}</strong><small>{p.droga} {p.concentracion}. {p.disponible === 1 ? 'Queda' : 'Quedan'} {p.disponible}</small></span>
                 <EtiquetaCondicion condicion={p.condicion} />
                 <b>{pesos(p.precio)}</b>
               </button>
             ) : (
-              <div className="fila" key={p.id}><Envase nombre={p.nombre} forma={p.forma} /><span><strong className="suave">{p.nombre}</strong><small>Sin stock acá</small></span>{sinStock(p)}</div>
+              <div className="fila" key={p.id}><span><strong className="suave">{p.nombre}</strong><small>Sin stock acá</small></span>{sinStock(p)}</div>
             ))}
           </div>
         )}</Cargar>

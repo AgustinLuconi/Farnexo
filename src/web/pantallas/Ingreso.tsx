@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { NOMBRE_ROL, type Salud } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
-import { Campo, Cruz, Envase, Fallo, Logo } from '../componentes/basicos.tsx'
-
-const VIDRIERA = [['Alcohol 70 %', 'Solución'], ['Ibuzonda 400', 'Comprimidos'], ['Protector FPS 50', 'Emulsión'], ['Omezonda 20', 'Cápsulas'], ['Repelente', 'Aerosol']] as const
+import { Campo, Fallo, Logo } from '../componentes/basicos.tsx'
 
 export function Ingreso() {
   const [usuario, setUsuario] = useState('')
@@ -14,9 +12,7 @@ export function Ingreso() {
   return (
     <main className="ingreso">
       <header className="tapa">
-        <div className="cruzGrande" aria-hidden="true"><Cruz /></div>
         <Logo /><h1>Gestión de farmacia</h1><p>Mostrador, stock y obras sociales en un solo lugar.</p>
-        <div className="vidriera" aria-hidden="true">{VIDRIERA.map(([nombre, forma]) => <Envase key={nombre} nombre={nombre} forma={forma} />)}</div>
       </header>
       {salud.data?.instalar ? <Instalar /> : (
         <div className="entrada">

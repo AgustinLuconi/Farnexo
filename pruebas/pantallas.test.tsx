@@ -6,7 +6,7 @@ import { entrar, escribir, ir, persona, tocar } from './persona.tsx'
 
 test('vender con receta y obra social, y ver el comprobante', async () => {
   await entrar('Titular')
-  await ir('Vender')
+  await ir('Nueva venta')
   await escribir('Buscar producto para vender', 'enalapril tunuyán')
   await tocar(/^Enalapril Tunuyán 10/)
   await tocar('Uno más de Enalapril Tunuyán 10')
@@ -35,11 +35,11 @@ test('vender con receta y obra social, y ver el comprobante', async () => {
 
 test('la venta en curso sobrevive al cambio de pantalla y avisa si no alcanza el stock', async () => {
   await entrar('Titular')
-  await ir('Vender')
+  await ir('Nueva venta')
   await escribir('Buscar producto para vender', 'suero')
   await tocar(/^Suero oral/)
   await ir('Stock')
-  await ir('Vender')
+  await ir('Nueva venta')
   expect(await screen.findByLabelText('Cantidad de Suero oral en sobres')).toBeTruthy()
   const mas = screen.getByRole('button', { name: 'Uno más de Suero oral en sobres' })
   for (let i = 0; i < 25; i++) await persona.click(mas)
@@ -51,7 +51,7 @@ test('la venta en curso sobrevive al cambio de pantalla y avisa si no alcanza el
 
 test('pagar con dos medios', async () => {
   await entrar('Titular')
-  await ir('Vender')
+  await ir('Nueva venta')
   await escribir('Buscar producto para vender', 'protector')
   await tocar(/^Protector solar/)
   await screen.findByRole('button', { name: /^Cobrar \$\s17\.520,00$/ })
@@ -66,8 +66,7 @@ test('pagar con dos medios', async () => {
 
 test('cerrar la caja contando billetes, con diferencia', async () => {
   await entrar('Caja')
-  // La caja no ve Precios ni en el menú lateral ni en la barra del celular.
-  for (const menu of screen.getAllByRole('navigation')) expect(within(menu).queryByRole('link', { name: 'Precios' })).toBeNull()
+  expect(within(screen.getByRole('navigation')).queryByRole('link', { name: 'Precios' })).toBeNull()
   await ir('Caja')
   await tocar('Cerrar turno')
   await escribir('$ 1.000', '3')
@@ -77,7 +76,7 @@ test('cerrar la caja contando billetes, con diferencia', async () => {
   await escribir('Motivo de la diferencia', 'Prueba')
   await persona.click(within(dialogo).getByRole('button', { name: 'Cerrar turno' }))
   expect(await screen.findByText(/^Faltan/)).toBeTruthy()
-  await ir('Vender')
+  await ir('Nueva venta')
   expect(await screen.findByRole('button', { name: 'Abrir turno' })).toBeTruthy()
 })
 
@@ -111,7 +110,7 @@ test('cada sección abre sin errores y las listas no repiten claves', async () =
   const original = console.error
   console.error = (...m) => { quejas.push(m[0]) }
   await entrar('Titular')
-  for (const s of ['Stock', 'Caja', 'Ventas', 'Obras sociales', 'Clientes', 'Reponer', 'Encargos', 'Agenda', 'Tratamientos', 'Promociones', 'Reportes', 'Proveedores', 'Vencimientos', 'Libros', 'Precios', 'Configuración', 'Mi cuenta', 'Inicio']) {
+  for (const s of ['Stock', 'Caja', 'Ventas', 'Obras sociales', 'Clientes', 'Reponer', 'Encargos', 'Agenda', 'Tratamientos', 'Promociones', 'Reportes', 'Proveedores', 'Vencimientos', 'Libros', 'Precios', 'Configuración', 'Mi cuenta', 'Más', 'Inicio']) {
     await ir(s)
     await waitFor(() => expect(screen.queryByText('Cargando…')).toBeNull())
     expect(screen.queryByText('Probar de nuevo'), s).toBeNull()
@@ -152,7 +151,8 @@ test('apartar un lote y devolverlo; contar un producto; subir precios; cobrar un
   expect(await screen.findByText(/^Listo: cambió/)).toBeTruthy()
 
   await ir('Clientes')
-  await persona.click((await screen.findAllByRole('link', { name: /debe$/ }))[0]!)
+  const deudor = (await screen.findAllByRole('row', { name: /\$/ }))[0]!
+  await persona.click(within(deudor).getByRole('link'))
   await tocar('Cobrar')
   const dialogo = await screen.findByRole('dialog', { name: /^Cobrar a/ })
   await persona.click(within(dialogo).getByRole('button', { name: 'Cobrar' }))

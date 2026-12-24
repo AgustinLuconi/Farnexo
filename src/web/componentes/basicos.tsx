@@ -6,19 +6,17 @@ import { NOMBRE_APP } from '../../compartido/marca.ts'
 import { NOMBRE_CONDICION, type Condicion } from '../../compartido/reglas.ts'
 import type { ErrorApi } from '../api.ts'
 
-export { Envase } from './dibujos.tsx'
-
 /** La marca: dos piezas iguales que se unen y forman la cruz. */
-export const Cruz = () => <svg className="cruz" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 2h8a2 2 0 0 1 2 2v6L10 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h6V4a2 2 0 0 1 2-2z" className="piezaA" transform="translate(-.7 -.7)" /><path d="M22 10h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6z" className="piezaB" transform="translate(.7 .7)" /></svg>
+export const Cruz = () => <svg className="cruz" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 2h8a2 2 0 0 1 2 2v6L10 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h6V4a2 2 0 0 1 2-2z" className="una" transform="translate(-.7 -.7)" /><path d="M22 10h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6v6a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6z" className="otra" transform="translate(.7 .7)" /></svg>
 
 export const Logo = () => <strong className="logo"><Cruz />{NOMBRE_APP}</strong>
 
-export function Pantalla({ titulo, bajada, volver, accion, ancha, clase, children }: {
-  titulo: string; bajada?: ReactNode; volver?: { a: string; texto: string }; accion?: ReactNode; ancha?: boolean; clase?: string; children: ReactNode
+export function Pantalla({ titulo, bajada, volver, accion, ancha, children }: {
+  titulo: string; bajada?: ReactNode; volver?: { a: string; texto: string }; accion?: ReactNode; ancha?: boolean; children: ReactNode
 }) {
   useEffect(() => { document.title = `${titulo}, ${NOMBRE_APP}` }, [titulo])
   return (
-    <main className={['pantalla', ancha && 'ancha', clase].filter(Boolean).join(' ')}>
+    <main className={ancha ? 'pantalla ancha' : 'pantalla'}>
       {volver && <p className="migas"><Link to={volver.a} aria-label={`Volver a ${volver.texto}`}>{volver.texto}</Link><span aria-hidden="true">›</span><span>{titulo}</span></p>}
       <header className="cabezal">
         <div>
@@ -126,20 +124,36 @@ export function Dialogo({ titulo, abierto, cerrar, children }: { titulo: string;
 export type Tono = 'neutro' | 'bien' | 'ojo' | 'malo' | 'marca' | 'club' | 'oferta'
 export const Etiqueta = ({ tono = 'neutro', children }: { tono?: Tono; children: ReactNode }) => <span className={`etiqueta ${tono}`}>{children}</span>
 
-const TONO_CONDICION = { libre: 'neutro', receta: 'marca', archivada: 'ojo', restringida: 'malo' } as const
+const TONO_CONDICION = { libre: 'neutro', receta: 'neutro', archivada: 'ojo', restringida: 'malo' } as const
 export const EtiquetaCondicion = ({ condicion }: { condicion: Condicion }) => <Etiqueta tono={TONO_CONDICION[condicion]}>{NOMBRE_CONDICION[condicion]}</Etiqueta>
 
-/** Un blíster: cada una de las diez pastillas es un décimo del stock objetivo. */
-export function Blister({ disponible, enCamino = 0, objetivo, bajo }: { disponible: number; enCamino?: number; objetivo: number; bajo: boolean }) {
-  const celdas = (n: number) => (objetivo > 0 ? Math.min(10, Math.ceil((Math.max(n, 0) / objetivo) * 10)) : 0)
-  const llenas = celdas(disponible)
-  const pedidas = celdas(disponible + enCamino)
+/** Cuánto hay sobre el stock objetivo. Lo que está en camino va más claro. */
+export function Nivel({ disponible, enCamino = 0, objetivo, bajo }: { disponible: number; enCamino?: number; objetivo: number; bajo: boolean }) {
+  const parte = (n: number) => `${objetivo > 0 ? Math.min(100, Math.round((Math.max(n, 0) / objetivo) * 100)) : 0}%`
   return (
-    <span className={bajo ? 'blister bajo' : 'blister'} aria-hidden="true">
-      {Array.from({ length: 10 }, (_, i) => <i key={i} className={i < llenas ? 'llena' : i < pedidas ? 'pedida' : ''} />)}
+    <span className={bajo ? 'nivel bajo' : 'nivel'} aria-hidden="true">
+      {enCamino > 0 && <i className="pedida" style={{ width: parte(disponible + enCamino) }} />}<i style={{ width: parte(disponible) }} />
     </span>
   )
 }
+
+/** Con lugar de sobra, la lista y la ficha se ven juntas. En pantallas chicas, la ficha se abre aparte. */
+export function useAncho(): boolean {
+  const [ancho, setAncho] = useState(() => window.matchMedia?.(ANCHO).matches ?? false)
+  useEffect(() => {
+    const consulta = window.matchMedia?.(ANCHO)
+    const alCambiar = () => setAncho(consulta.matches)
+    consulta?.addEventListener('change', alCambiar)
+    return () => consulta?.removeEventListener('change', alCambiar)
+  }, [])
+  return ancho
+}
+const ANCHO = '(min-width: 1320px)'
+
+/** Enlace a una ficha. Con `alElegir` la muestra al costado, salvo que se pida abrirla en otra pestaña. */
+export const EnlaceFicha = ({ a, elegida, alElegir, className, children }: { a: string; elegida?: boolean; alElegir?: () => void; className?: string; children: ReactNode }) => (
+  <Link to={a} className={className} aria-current={elegida || undefined} onClick={(e) => { if (alElegir && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); alElegir() } }}>{children}</Link>
+)
 
 export const plural = (n: number, uno: string, varios = `${uno}s`) => `${n} ${n === 1 ? uno : varios}`
 
@@ -152,7 +166,7 @@ export function useDemorado<T>(valor: T, ms = 250): T {
   return listo
 }
 
-/** Un renglón de la planilla: el nombre, su valor y su comparación contra el período anterior. */
+/** Una cifra: el nombre, su valor y su comparación contra el período anterior. */
 export function Indicador({ titulo, valor, antes, ahora, contra, pie }: { titulo: string; valor: string; ahora?: number; antes?: number; contra?: string; pie?: string }) {
   const cambio = antes && ahora !== undefined ? Math.round(((ahora - antes) / antes) * 100) : null
   return (

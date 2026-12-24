@@ -1,7 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { NOMBRE_ROL, type Opcion, type Usuario } from '../compartido/tipos.ts'
+import { NOMBRE_ROL, type Opcion, type TurnoDetalle, type Usuario } from '../compartido/tipos.ts'
 import { ErrorApi, pedir, useAccion, useDatos } from './api.ts'
 import { Avisos } from './avisos.tsx'
 import { olvidarVentas } from './borrador.ts'
@@ -53,8 +53,7 @@ function Puerta({ pie }: { pie?: React.ReactNode }) {
   return <Cargar consulta={yo}>{(usuario) => <Sesion value={usuario}>{pie}<Estructura key={usuario.sucursalId} /></Sesion>}</Cargar>
 }
 
-/** `abajo`: también está en la barra inferior del celular. El resto se encuentra en Más. */
-type Entrada = { a: string; texto: string; icono: NombreIcono; abajo?: boolean; tecnico?: boolean; titular?: boolean }
+type Entrada = { a: string; texto: string; icono: NombreIcono; /** En el celular va en la barra de abajo. Lo demás está en «Más». */ abajo?: boolean; tecnico?: boolean; titular?: boolean }
 const GRUPOS: { titulo: string; entradas: Entrada[] }[] = [
   { titulo: 'Mostrador', entradas: [
     { a: '/', texto: 'Inicio', icono: 'inicio', abajo: true },
@@ -103,71 +102,69 @@ function Estructura() {
     window.addEventListener('keydown', alApretar)
     return () => window.removeEventListener('keydown', alApretar)
   }, [navegar])
+  const enlace = (s: Entrada) => <NavLink key={s.a} to={s.a} end={s.a === '/'} className={s.abajo ? 'enBarra' : ''}><Icono de={s.icono} />{s.texto}</NavLink>
   return (
     <div className="estructura">
       <aside className="lateral">
         <Logo />
-        <CambiarSucursal />
-        <nav className="navegacion" aria-label="Secciones">
-          <NavLink to="/vender" className="lateralVender"><Icono de="vender" />Vender<kbd aria-hidden="true">F2</kbd></NavLink>
-          <div className="secciones">
-            {grupos.filter((g) => g.entradas.length > 0).map((g) => (
-              <div className="grupoLateral" role="group" aria-label={g.titulo} key={g.titulo}>
-                {g.entradas.map((s) => <NavLink key={s.a} to={s.a} end={s.a === '/'}><Icono de={s.icono} />{s.texto}</NavLink>)}
-              </div>
-            ))}
-          </div>
+        <nav className="menu" aria-label="Secciones">
+          <NavLink to="/vender" className="enBarra vender"><Icono de="mas" />Nueva venta<kbd aria-hidden="true">F2</kbd></NavLink>
+          {grupos.filter((g) => g.entradas.length > 0).map((g) => (
+            <div className="grupoMenu" role="group" aria-label={g.titulo} key={g.titulo}><span aria-hidden="true">{g.titulo}</span>{g.entradas.map(enlace)}</div>
+          ))}
+          <NavLink to="/mas" className="enBarra soloBarra"><Icono de="menu" />Más</NavLink>
         </nav>
       </aside>
-      <div className="cuerpo">
-        <header className="cabecera">
-          <div className="cabeceraMovil"><Logo /><CambiarSucursal /></div>
-          <button type="button" className="abrirBuscador" onClick={() => setBuscando(true)}><Icono de="buscar" /><span>Producto, cliente o encargo</span><kbd>Ctrl K</kbd></button>
-          <Yo />
-        </header>
-        <div className="contenido">
-          <Routes>
-            <Route path="/" element={<Inicio />} />
-            <Route path="/vender" element={<Vender />} />
-            <Route path="/encargos" element={<Encargos />} />
-            <Route path="/encargos/:id" element={<VerEncargo />} />
-            <Route path="/agenda" element={<Agenda />} />
-            <Route path="/stock" element={<Stock />} />
-            <Route path="/stock/:id" element={<VerProducto />} />
-            <Route path="/reponer" element={<Reponer />} />
-            <Route path="/pedidos/:id" element={<VerPedido />} />
-            <Route path="/vencimientos" element={<Vencimientos />} />
-            <Route path="/precios" element={<Precios />} />
-            <Route path="/caja" element={<Caja />} />
-            <Route path="/caja/:id" element={<VerTurno />} />
-            <Route path="/ventas" element={<Ventas />} />
-            <Route path="/ventas/:id" element={<VerVenta />} />
-            <Route path="/obras-sociales" element={<ObrasSociales />} />
-            <Route path="/obras-sociales/planes/:id" element={<VerPlan />} />
-            <Route path="/obras-sociales/presentaciones/:id" element={<VerPresentacion />} />
-            <Route path="/clientes" element={<Clientes />} />
-            <Route path="/clientes/:id" element={<VerCliente />} />
-            <Route path="/tratamientos" element={<Tratamientos />} />
-            <Route path="/promociones" element={<Promociones />} />
-            <Route path="/proveedores" element={<Proveedores />} />
-            <Route path="/proveedores/:id" element={<VerProveedor />} />
-            <Route path="/reportes" element={<Reportes />} />
-            <Route path="/libros" element={<Libros />} />
-            <Route path="/configuracion" element={<Configuracion />} />
-            <Route path="/mi-cuenta" element={<MiCuenta />} />
-            <Route path="/mas" element={<Mas />} />
-            <Route path="*" element={<Pantalla titulo="Esa página no existe"><NavLink to="/">Ir al inicio</NavLink></Pantalla>} />
-          </Routes>
-        </div>
-        <nav className="inferior" aria-label="Accesos rápidos">
-          {grupos.flatMap((g) => g.entradas).filter((s) => s.abajo).map((s) => <NavLink key={s.a} to={s.a} end={s.a === '/'}><Icono de={s.icono} />{s.texto}</NavLink>)}
-          <NavLink to="/vender" className="inferiorVender"><Icono de="vender" />Vender</NavLink>
-          <NavLink to="/mas" className="inferiorMas"><Icono de="menu" />Más</NavLink>
-        </nav>
-        <BuscadorGeneral abierto={buscando} cerrar={() => setBuscando(false)} />
+      <header className="barra">
+        <Logo />
+        <button type="button" className="abrirBuscador" aria-label="Producto, cliente o encargo" onClick={() => setBuscando(true)}><Icono de="buscar" /><span>Producto, cliente o encargo</span><kbd>Ctrl K</kbd></button>
+        <EstadoCaja />
+        <CambiarSucursal />
+        <Yo />
+      </header>
+      <div className="contenido">
+        <Routes>
+          <Route path="/" element={<Inicio />} />
+          <Route path="/vender" element={<Vender />} />
+          <Route path="/encargos" element={<Encargos />} />
+          <Route path="/encargos/:id" element={<VerEncargo />} />
+          <Route path="/agenda" element={<Agenda />} />
+          <Route path="/stock" element={<Stock />} />
+          <Route path="/stock/:id" element={<VerProducto />} />
+          <Route path="/reponer" element={<Reponer />} />
+          <Route path="/pedidos/:id" element={<VerPedido />} />
+          <Route path="/vencimientos" element={<Vencimientos />} />
+          <Route path="/precios" element={<Precios />} />
+          <Route path="/caja" element={<Caja />} />
+          <Route path="/caja/:id" element={<VerTurno />} />
+          <Route path="/ventas" element={<Ventas />} />
+          <Route path="/ventas/:id" element={<VerVenta />} />
+          <Route path="/obras-sociales" element={<ObrasSociales />} />
+          <Route path="/obras-sociales/planes/:id" element={<VerPlan />} />
+          <Route path="/obras-sociales/presentaciones/:id" element={<VerPresentacion />} />
+          <Route path="/clientes" element={<Clientes />} />
+          <Route path="/clientes/:id" element={<VerCliente />} />
+          <Route path="/tratamientos" element={<Tratamientos />} />
+          <Route path="/promociones" element={<Promociones />} />
+          <Route path="/proveedores" element={<Proveedores />} />
+          <Route path="/proveedores/:id" element={<VerProveedor />} />
+          <Route path="/reportes" element={<Reportes />} />
+          <Route path="/libros" element={<Libros />} />
+          <Route path="/configuracion" element={<Configuracion />} />
+          <Route path="/mi-cuenta" element={<MiCuenta />} />
+          <Route path="/mas" element={<Mas />} />
+          <Route path="*" element={<Pantalla titulo="Esa página no existe"><NavLink to="/">Ir al inicio</NavLink></Pantalla>} />
+        </Routes>
       </div>
+      <BuscadorGeneral abierto={buscando} cerrar={() => setBuscando(false)} />
     </div>
   )
+}
+
+/** Si la caja está abierta, para no tener que ir a mirar. */
+function EstadoCaja() {
+  const turno = useDatos<TurnoDetalle | null>('/turnos/actual').data
+  return turno === undefined ? null : <span className="estadoCaja" data-abierta={turno !== null}>{turno ? `${turno.caja} abierta` : 'Caja cerrada'}</span>
 }
 
 function CambiarSucursal() {
@@ -176,9 +173,9 @@ function CambiarSucursal() {
   const sucursales = useDatos<Opcion[]>(abierto ? '/sucursales' : null)
   const navegar = useNavigate()
   const cambiar = useAccion((id: number) => pedir('POST', '/sucursal', { sucursalId: id }), () => { setAbierto(false); olvidarVentas(); navegar('/') })
-  if (!esTecnico) return <span className="sucursal"><Icono de="lugar" />Sucursal {sucursal}</span>
+  if (!esTecnico) return <span className="sucursal">Sucursal {sucursal}</span>
   return <>
-    <button type="button" className="sucursal" aria-label={`Sucursal ${sucursal}`} onClick={() => setAbierto(true)}><Icono de="lugar" />Sucursal {sucursal}<Icono de="abrir" /></button>
+    <button type="button" className="sucursal" aria-label={`Sucursal ${sucursal}`} onClick={() => setAbierto(true)}><span>Sucursal {sucursal}</span><Icono de="abrir" /></button>
     <Dialogo titulo="Cambiar de sucursal" abierto={abierto} cerrar={() => { setAbierto(false); cambiar.reset() }}>
       <Cargar consulta={sucursales}>{(lista) => (
         <div className="lista">{lista.map((s) => (
@@ -204,8 +201,8 @@ function Yo() {
   })
   return (
     <div className="yo">
-      <span className="quien"><Icono de="persona" />{usuario.nombre}, {NOMBRE_ROL[usuario.rol].toLowerCase()}</span>
-      <button type="button" className="simple" onClick={() => salir.mutate(undefined)}><Icono de="salir" />Salir</button>
+      <span className="quien">{usuario.nombre}<small>{NOMBRE_ROL[usuario.rol]}</small></span>
+      <button type="button" className="simple" onClick={() => salir.mutate(undefined)}>Salir</button>
     </div>
   )
 }
@@ -217,10 +214,11 @@ function Mas() {
         const entradas = g.entradas.filter((s) => !s.abajo)
         return entradas.length > 0 && (
           <section className="seccion" key={g.titulo}><h2>{g.titulo}</h2>
-            <div className="lista destinos">{entradas.map((s) => <NavLink key={s.a} className="fila" to={s.a}><Icono de={s.icono} /><span>{s.texto}</span></NavLink>)}</div>
+            <div className="lista destinos">{entradas.map((s) => <NavLink key={s.a} className="fila" to={s.a}><Icono de={s.icono} />{s.texto}</NavLink>)}</div>
           </section>
         )
       })}
+      <Yo />
     </Pantalla>
   )
 }

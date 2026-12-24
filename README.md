@@ -2,12 +2,6 @@
 
 Gestión de una farmacia argentina, con las herramientas de una cadena: ventas con obra social, encargos para retirar, dos sucursales, turnos de caja, stock por lote, tratamientos crónicos, agenda y reportes.
 
-![Inicio: ventas del día, últimos siete días y lo que hay para hacer](docs/capturas/inicio.png)
-
-| Vender | En el celular |
-|---|---|
-| ![Venta con promociones, cliente y cobro](docs/capturas/vender.png) | ![Carrito en el celular](docs/capturas/celular-vender.png) |
-
 **Todavía no sirve para dispensar medicamentos reales:** la validación de obras sociales y la factura son simuladas. [Qué falta](#qué-falta-para-usarla-en-una-farmacia). En la demo, las personas, los laboratorios, las droguerías, las obras sociales, los precios y los porcentajes son inventados.
 
 ## Probarla en tu computadora
