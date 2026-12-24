@@ -1,12 +1,12 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { NOMBRE_ROL, type Opcion, type Usuario } from '../compartido/tipos.ts'
+import { NOMBRE_ROL, type Opcion, type TurnoDetalle, type Usuario } from '../compartido/tipos.ts'
 import { ErrorApi, pedir, useAccion, useDatos } from './api.ts'
 import { Avisos } from './avisos.tsx'
 import { olvidarVentas } from './borrador.ts'
 import { Cargar, Dialogo, Fallo, Logo, Pantalla } from './componentes/basicos.tsx'
-import { Icono } from './componentes/dibujos.tsx'
+import { Icono, type NombreIcono } from './componentes/dibujos.tsx'
 import { BuscadorGeneral } from './componentes/BuscadorGeneral.tsx'
 import { Agenda } from './pantallas/Agenda.tsx'
 import { Caja, VerTurno } from './pantallas/Caja.tsx'
@@ -49,32 +49,32 @@ function Puerta({ pie }: { pie?: React.ReactNode }) {
   return <Cargar consulta={yo}>{(usuario) => <Sesion value={usuario}>{pie}<Estructura key={usuario.sucursalId} /></Sesion>}</Cargar>
 }
 
-type Entrada = { a: string; texto: string; icono?: 'inicio' | 'encargos' | 'stock'; tecnico?: boolean; titular?: boolean }
+type Entrada = { a: string; texto: string; icono: NombreIcono; /** En el celular va en la barra de abajo. Lo demás está en «Más». */ abajo?: boolean; tecnico?: boolean; titular?: boolean }
 const GRUPOS: { titulo: string; entradas: Entrada[] }[] = [
   { titulo: 'Mostrador', entradas: [
-    { a: '/', texto: 'Inicio', icono: 'inicio' },
-    { a: '/encargos', texto: 'Encargos', icono: 'encargos' },
-    { a: '/caja', texto: 'Caja' },
-    { a: '/ventas', texto: 'Ventas' },
-    { a: '/agenda', texto: 'Agenda' },
+    { a: '/', texto: 'Inicio', icono: 'inicio', abajo: true },
+    { a: '/encargos', texto: 'Encargos', icono: 'encargos', abajo: true },
+    { a: '/caja', texto: 'Caja', icono: 'caja' },
+    { a: '/ventas', texto: 'Ventas', icono: 'ventas' },
+    { a: '/agenda', texto: 'Agenda', icono: 'agenda' },
   ] },
   { titulo: 'Stock', entradas: [
-    { a: '/stock', texto: 'Stock', icono: 'stock' },
-    { a: '/reponer', texto: 'Reponer' },
-    { a: '/vencimientos', texto: 'Vencimientos' },
-    { a: '/proveedores', texto: 'Proveedores' },
+    { a: '/stock', texto: 'Stock', icono: 'stock', abajo: true },
+    { a: '/reponer', texto: 'Reponer', icono: 'reponer' },
+    { a: '/vencimientos', texto: 'Vencimientos', icono: 'vencimientos' },
+    { a: '/proveedores', texto: 'Proveedores', icono: 'proveedores' },
   ] },
   { titulo: 'Clientes', entradas: [
-    { a: '/clientes', texto: 'Clientes' },
-    { a: '/tratamientos', texto: 'Tratamientos' },
-    { a: '/obras-sociales', texto: 'Obras sociales' },
-    { a: '/promociones', texto: 'Promociones' },
+    { a: '/clientes', texto: 'Clientes', icono: 'persona' },
+    { a: '/tratamientos', texto: 'Tratamientos', icono: 'tratamientos' },
+    { a: '/obras-sociales', texto: 'Obras sociales', icono: 'obras' },
+    { a: '/promociones', texto: 'Promociones', icono: 'promociones' },
   ] },
   { titulo: 'Gestión', entradas: [
-    { a: '/reportes', texto: 'Reportes', tecnico: true },
-    { a: '/precios', texto: 'Precios', titular: true },
-    { a: '/libros', texto: 'Libros', tecnico: true },
-    { a: '/configuracion', texto: 'Configuración', titular: true },
+    { a: '/reportes', texto: 'Reportes', icono: 'reportes', tecnico: true },
+    { a: '/precios', texto: 'Precios', icono: 'precios', titular: true },
+    { a: '/libros', texto: 'Libros', icono: 'libros', tecnico: true },
+    { a: '/configuracion', texto: 'Configuración', icono: 'configuracion', titular: true },
   ] },
 ]
 
@@ -88,7 +88,6 @@ function Estructura() {
   const { pathname } = useLocation()
   const navegar = useNavigate()
   const [buscando, setBuscando] = useState(false)
-  const [abierto, setAbierto] = useState('')
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   useEffect(() => {
     const alApretar = (e: KeyboardEvent) => {
@@ -98,28 +97,25 @@ function Estructura() {
     window.addEventListener('keydown', alApretar)
     return () => window.removeEventListener('keydown', alApretar)
   }, [navegar])
-  const enlace = (s: Entrada) => <NavLink key={s.a} to={s.a} end={s.a === '/'} className={s.icono ? 'enBarra' : ''} onClick={() => setAbierto('')}>{s.icono && <Icono de={s.icono} />}{s.texto}</NavLink>
-  const [mostrador, ...otros] = grupos
+  const enlace = (s: Entrada) => <NavLink key={s.a} to={s.a} end={s.a === '/'} className={s.abajo ? 'enBarra' : ''}><Icono de={s.icono} />{s.texto}</NavLink>
   return (
     <div className="estructura">
-      <header className="cabecera">
-        <div className="tira"><CambiarSucursal /><Yo /></div>
-        <div className="frente">
-          <Logo />
-          <button type="button" className="abrirBuscador" onClick={() => setBuscando(true)}><Icono de="buscar" /><span>Producto, cliente o encargo</span><kbd>Ctrl K</kbd></button>
-        </div>
+      <aside className="lateral">
+        <Logo />
         <nav className="menu" aria-label="Secciones">
-          <NavLink to="/vender" className="enBarra vender"><span className="redondel"><Icono de="vender" /></span>Vender</NavLink>
-          {mostrador!.entradas.map(enlace)}
-          {otros.filter((g) => g.entradas.length > 0).map((g) => (
-            <div className="grupoMenu" key={g.titulo} data-abierto={abierto === g.titulo} data-actual={g.entradas.some((s) => pathname.startsWith(s.a))}
-              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setAbierto('') }} onKeyDown={(e) => { if (e.key === 'Escape') setAbierto('') }}>
-              <button type="button" aria-expanded={abierto === g.titulo} onClick={() => setAbierto(abierto === g.titulo ? '' : g.titulo)}>{g.titulo}<Icono de="abrir" /></button>
-              <div className="desplegable">{g.entradas.map(enlace)}</div>
-            </div>
+          <NavLink to="/vender" className="enBarra vender"><Icono de="mas" />Nueva venta<kbd aria-hidden="true">F2</kbd></NavLink>
+          {grupos.filter((g) => g.entradas.length > 0).map((g) => (
+            <div className="grupoMenu" role="group" aria-label={g.titulo} key={g.titulo}><span aria-hidden="true">{g.titulo}</span>{g.entradas.map(enlace)}</div>
           ))}
           <NavLink to="/mas" className="enBarra soloBarra"><Icono de="menu" />Más</NavLink>
         </nav>
+      </aside>
+      <header className="barra">
+        <Logo />
+        <button type="button" className="abrirBuscador" aria-label="Producto, cliente o encargo" onClick={() => setBuscando(true)}><Icono de="buscar" /><span>Producto, cliente o encargo</span><kbd>Ctrl K</kbd></button>
+        <EstadoCaja />
+        <CambiarSucursal />
+        <Yo />
       </header>
       <div className="contenido">
         <Routes>
@@ -159,15 +155,21 @@ function Estructura() {
   )
 }
 
+/** Si la caja está abierta, para no tener que ir a mirar. */
+function EstadoCaja() {
+  const turno = useDatos<TurnoDetalle | null>('/turnos/actual').data
+  return turno === undefined ? null : <span className="estadoCaja" data-abierta={turno !== null}>{turno ? `${turno.caja} abierta` : 'Caja cerrada'}</span>
+}
+
 function CambiarSucursal() {
   const { sucursal, sucursalId, esTecnico } = useUsuario()
   const [abierto, setAbierto] = useState(false)
   const sucursales = useDatos<Opcion[]>(abierto ? '/sucursales' : null)
   const navegar = useNavigate()
   const cambiar = useAccion((id: number) => pedir('POST', '/sucursal', { sucursalId: id }), () => { setAbierto(false); olvidarVentas(); navegar('/') })
-  if (!esTecnico) return <span className="sucursal"><Icono de="lugar" />Sucursal {sucursal}</span>
+  if (!esTecnico) return <span className="sucursal">Sucursal {sucursal}</span>
   return <>
-    <button type="button" className="sucursal" aria-label={`Sucursal ${sucursal}`} onClick={() => setAbierto(true)}><Icono de="lugar" />Sucursal {sucursal}<Icono de="abrir" /></button>
+    <button type="button" className="sucursal" aria-label={`Sucursal ${sucursal}`} onClick={() => setAbierto(true)}><span>Sucursal {sucursal}</span><Icono de="abrir" /></button>
     <Dialogo titulo="Cambiar de sucursal" abierto={abierto} cerrar={() => { setAbierto(false); cambiar.reset() }}>
       <Cargar consulta={sucursales}>{(lista) => (
         <div className="lista">{lista.map((s) => (
@@ -193,7 +195,7 @@ function Yo() {
   })
   return (
     <div className="yo">
-      <span className="quien"><Icono de="persona" />{usuario.nombre}, {NOMBRE_ROL[usuario.rol].toLowerCase()}</span>
+      <span className="quien">{usuario.nombre}<small>{NOMBRE_ROL[usuario.rol]}</small></span>
       <button type="button" className="simple" onClick={() => salir.mutate(undefined)}>Salir</button>
     </div>
   )
@@ -203,13 +205,14 @@ function Mas() {
   return (
     <Pantalla titulo="Más">
       {useGrupos().map((g) => {
-        const entradas = g.entradas.filter((s) => !s.icono)
+        const entradas = g.entradas.filter((s) => !s.abajo)
         return entradas.length > 0 && (
           <section className="seccion" key={g.titulo}><h2>{g.titulo}</h2>
-            <div className="lista destinos">{entradas.map((s) => <NavLink key={s.a} className="fila" to={s.a}>{s.texto}</NavLink>)}</div>
+            <div className="lista destinos">{entradas.map((s) => <NavLink key={s.a} className="fila" to={s.a}><Icono de={s.icono} />{s.texto}</NavLink>)}</div>
           </section>
         )
       })}
+      <Yo />
     </Pantalla>
   )
 }

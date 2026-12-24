@@ -8,7 +8,7 @@ import initdbUrl from '../../node_modules/@electric-sql/pglite/dist/initdb.wasm?
 import motorUrl from '../../node_modules/@electric-sql/pglite/dist/pglite.wasm?url'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
-import '@fontsource-variable/roboto/wdth.css'
+import '@fontsource-variable/ibm-plex-sans/wght.css'
 import { crearApp } from '../servidor/app.ts'
 import { cargarEjemplo } from '../servidor/datos/ejemplo.ts'
 import { envolverPglite } from '../servidor/db-pglite.ts'

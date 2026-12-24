@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { NOMBRE_ROL, type Rol } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
-import { Campo, Envase, Fallo, Logo } from '../componentes/basicos.tsx'
+import { Campo, Fallo, Logo } from '../componentes/basicos.tsx'
 
 interface Acceso { nombre: string; usuario: string; rol: Rol; clave: string }
-
-const VIDRIERA = [['Alcohol 70 %', 'Solución'], ['Ibuzonda 400', 'Comprimidos'], ['Protector FPS 50', 'Emulsión'], ['Omezonda 20', 'Cápsulas'], ['Repelente', 'Aerosol']] as const
 
 export function Ingreso() {
   const [usuario, setUsuario] = useState('')
@@ -17,7 +15,6 @@ export function Ingreso() {
     <main className="ingreso">
       <header className="tapa">
         <Logo /><h1>Gestión de farmacia</h1><p>Mostrador, stock y obras sociales en un solo lugar.</p>
-        <div className="vidriera" aria-hidden="true">{VIDRIERA.map(([nombre, forma]) => <Envase key={nombre} nombre={nombre} forma={forma} />)}</div>
       </header>
       <div className="entrada">
         {accesos.length > 0 && (

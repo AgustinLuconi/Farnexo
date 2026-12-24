@@ -6,8 +6,9 @@ import { fechaArgentina, fechaCorta, fechaHora, mesCorto } from '../../compartid
 import { NOMBRE_CONDICION, type Condicion } from '../../compartido/reglas.ts'
 import type { Opcion, ProductoDetalle, ProductoResumen, ProveedorResumen } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
+import { agregarALaVenta } from '../borrador.ts'
 import {
-  Blister, Campo, CampoNumero, CampoPesos, Cargar, Dialogo, Envase, Etiqueta, EtiquetaCondicion, Fallo, Opciones, Pantalla, Seccion, useDemorado, Vacio,
+  Campo, CampoNumero, CampoPesos, Cargar, Dialogo, EnlaceFicha, Etiqueta, EtiquetaCondicion, Fallo, Nivel, Opciones, Pantalla, Seccion, useAncho, useDemorado, Vacio,
 } from '../componentes/basicos.tsx'
 import { Icono } from '../componentes/dibujos.tsx'
 import { useUsuario } from '../sesion.tsx'
@@ -28,6 +29,8 @@ export function Stock() {
   const [texto, setTexto] = useState('')
   const [nuevo, setNuevo] = useState(false)
   const [filtro, setFiltro] = useState<keyof typeof FILTROS>('todos')
+  const ancho = useAncho()
+  const [elegido, setElegido] = useState(0)
   const productos = useDatos<ProductoResumen[]>(`/productos?q=${encodeURIComponent(useDemorado(texto))}`)
   return (
     <Pantalla titulo="Stock" ancha accion={esTitular && <button className="principal" onClick={() => setNuevo(true)}>Agregar producto</button>}>
@@ -37,7 +40,10 @@ export function Stock() {
       </div>
       <Cargar consulta={productos} vacio="No hay productos con ese texto. Probá con la droga o con menos palabras.">{(todos) => {
         const lista = todos.filter(FILTROS[filtro].sirve)
-        return lista.length === 0 ? <Vacio>Ningún producto cumple ese filtro.</Vacio> : <div className="vitrina">{lista.map((p) => <FichaProducto key={p.id} p={p} />)}</div>
+        if (lista.length === 0) return <Vacio>Ningún producto cumple ese filtro.</Vacio>
+        if (!ancho) return <TablaProductos lista={lista} />
+        const id = lista.some((p) => p.id === elegido) ? elegido : lista[0]!.id
+        return <div className="conPanel"><TablaProductos lista={lista} elegido={id} alElegir={setElegido} /><PanelProducto key={id} id={id} alElegir={setElegido} /></div>
       }}</Cargar>
       <Dialogo titulo="Agregar producto" abierto={nuevo} cerrar={() => setNuevo(false)}>
         <FormProducto alGuardar={(id) => navegar(`/stock/${id}`)} />
@@ -46,16 +52,55 @@ export function Stock() {
   )
 }
 
-const FichaProducto = ({ p }: { p: ProductoResumen }) => (
-  <Link className="ficha" to={`/stock/${p.id}`}>
-    <span className="foto"><Envase nombre={p.nombre} forma={p.forma} /></span>
-    <span className="nombre">{p.nombre}</span>
-    <small>{`${p.droga} ${p.concentracion}`.trim()}. {p.laboratorio}</small>
-    <EtiquetaCondicion condicion={p.condicion} />
-    <b className="precio">{pesos(p.precio)}</b>
-    <span className="existencia"><Blister disponible={p.disponible} objetivo={p.objetivo} bajo={p.disponible <= p.reserva} /><small>{p.disponible > 0 ? `${p.disponible === 1 ? 'Queda' : 'Quedan'} ${p.disponible}` : 'Sin stock'}</small></span>
-  </Link>
-)
+function TablaProductos({ lista, elegido, alElegir }: { lista: ProductoResumen[]; elegido?: number; alElegir?: (id: number) => void }) {
+  return (
+    <div className="tabla"><table>
+      <thead><tr><th scope="col">Producto</th><th scope="col">Condición</th><th scope="col">Existencia</th><th scope="col">Vence</th><th scope="col">Precio</th></tr></thead>
+      <tbody>{lista.map((p) => (
+        <tr key={p.id} data-elegida={p.id === elegido}>
+          <th scope="row"><EnlaceFicha a={`/stock/${p.id}`} elegida={p.id === elegido} alElegir={alElegir && (() => alElegir(p.id))}>{p.nombre}</EnlaceFicha><small>{`${p.droga} ${p.concentracion}`.trim()}. {p.laboratorio}</small></th>
+          <td className="menor">{NOMBRE_CONDICION[p.condicion]}</td>
+          <td className="existencia"><span><b>{p.disponible}</b> de {p.objetivo}{p.disponible <= 0 ? <Etiqueta tono="malo">Sin stock</Etiqueta> : p.disponible <= p.reserva && <Etiqueta tono="ojo">Queda poco</Etiqueta>}</span><Nivel disponible={p.disponible} objetivo={p.objetivo} bajo={p.disponible <= p.reserva} /></td>
+          <td className="menor">{p.proximoVencimiento ? mesCorto(p.proximoVencimiento) : 'Sin lotes'}</td>
+          <td>{pesos(p.precio)}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  )
+}
+
+/** Lo que más se consulta de un producto, al lado de la lista. El resto está en su ficha. */
+function PanelProducto({ id, alElegir }: { id: number; alElegir: (id: number) => void }) {
+  const { sucursal, esTecnico } = useUsuario()
+  const navegar = useNavigate()
+  const [contando, setContando] = useState(false)
+  return (
+    <aside className="panel" aria-label="Producto elegido"><Cargar consulta={useDatos<ProductoDetalle>(`/productos/${id}`)}>{(p) => <>
+      <div><h2>{p.nombre}</h2><p className="suave">{`${p.droga} ${p.concentracion}`.trim()}, {p.forma.toLowerCase()} por {p.unidades}</p></div>
+      <div className="etiquetas"><EtiquetaCondicion condicion={p.condicion} />{p.cronico && <Etiqueta tono="marca">Tratamiento crónico</Etiqueta>}</div>
+      <dl className="pares">
+        <div><dt>Precio de venta</dt><dd>{pesos(p.precio)}</dd></div>
+        <div><dt>Se repone al llegar a</dt><dd>{p.puntoPedido}</dd></div>
+        <div><dt>En {sucursal}</dt><dd>{p.disponible}</dd></div>
+        {p.otrasSucursales.map((s) => <div key={s.sucursalId}><dt>En {s.sucursal}</dt><dd>{s.disponible}</dd></div>)}
+      </dl>
+      <section><h3>Lotes</h3>
+        {p.lotes.length === 0 ? <p className="suave">No queda ningún lote.</p> : <ul className="renglones">{p.lotes.map((l) => (
+          <li key={l.id}><span><b>{l.numero}</b> vence {mesCorto(l.vencimiento)}</span>{l.vencimiento < fechaArgentina(new Date()) ? <Etiqueta tono="malo">Vencido</Etiqueta> : l.apartado && <Etiqueta tono="ojo">Apartado</Etiqueta>}<span>{l.cantidad}</span></li>
+        ))}</ul>}
+      </section>
+      {p.equivalentes.length > 0 && <section><h3>Misma droga, concentración y forma</h3>
+        <ul className="renglones">{p.equivalentes.slice(0, 3).map((e) => <li key={e.id}><span><EnlaceFicha a={`/stock/${e.id}`} alElegir={() => alElegir(e.id)}>{e.nombre}</EnlaceFicha> <small>{e.disponible > 0 ? `Hay ${e.disponible}` : 'Sin stock'}</small></span><b>{pesos(e.precio)}</b></li>)}</ul>
+      </section>}
+      <div className="botones">
+        <button className="principal" disabled={p.disponible <= 0} onClick={() => { agregarALaVenta(p); navegar('/vender') }}>Vender</button>
+        {esTecnico && p.lotes.length > 0 && <button onClick={() => setContando(true)}>Contar</button>}
+        <Link className="boton" to={`/stock/${p.id}`}>Ver ficha</Link>
+      </div>
+      <Dialogo titulo={`Contar ${p.nombre}`} abierto={contando} cerrar={() => setContando(false)}><Contar p={p} alGuardar={() => setContando(false)} /></Dialogo>
+    </>}</Cargar></aside>
+  )
+}
 
 export function VerProducto() {
   const { id } = useParams()
@@ -68,9 +113,8 @@ export function VerProducto() {
       <Pantalla titulo={p.nombre} volver={{ a: '/stock', texto: 'Stock' }} accion={esTitular && <button onClick={() => setAbierto('editar')}>Editar</button>}
         bajada={<>{p.droga} {p.concentracion}, {p.forma.toLowerCase()} por {p.unidades}. {p.laboratorio}. <EtiquetaCondicion condicion={p.condicion} /></>}>
         <div className="existenciaGrande">
-          <span className="foto"><Envase nombre={p.nombre} forma={p.forma} /></span>
           <p className="cifra">{p.disponible}<small>para vender{p.enCamino > 0 && `, y ${p.enCamino} en camino`}</small></p>
-          <Blister disponible={p.disponible} enCamino={p.enCamino} objetivo={p.objetivo} bajo={p.disponible <= p.puntoPedido} />
+          <Nivel disponible={p.disponible} enCamino={p.enCamino} objetivo={p.objetivo} bajo={p.disponible <= p.puntoPedido} />
           <small>Se repone al llegar a {p.puntoPedido}, hasta {p.objetivo}. Lo trae {p.proveedor}.{p.reservado > 0 && ` Hay ${p.reservado} más ${p.reservado === 1 ? 'reservado' : 'reservados'} para encargos.`}</small>
         </div>
         <OtrasSucursales p={p} />
@@ -91,7 +135,7 @@ export function VerProducto() {
           )}
         </Seccion>
         {p.equivalentes.length > 0 && (
-          <Seccion titulo="Misma droga, concentración y forma"><div className="vitrina">{p.equivalentes.map((e) => <FichaProducto key={e.id} p={e} />)}</div></Seccion>
+          <Seccion titulo="Misma droga, concentración y forma"><TablaProductos lista={p.equivalentes} /></Seccion>
         )}
         <Seccion titulo="Últimos movimientos">
           <div className="lista">{p.movimientos.map((m) => (

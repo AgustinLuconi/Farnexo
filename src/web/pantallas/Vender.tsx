@@ -3,12 +3,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { pesos, pesosRedondos } from '../../compartido/dinero.ts'
 import { fechaArgentina } from '../../compartido/fechas.ts'
-import { exigeReceta, MEDIOS, NOMBRE_MEDIO, type Medio } from '../../compartido/reglas.ts'
+import { exigeReceta, MEDIOS, NOMBRE_CONDICION, NOMBRE_MEDIO, type Medio } from '../../compartido/reglas.ts'
 import type { CotizacionRespuesta, ProductoResumen, TurnoDetalle } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos, type ErrorApi } from '../api.ts'
 import { conCliente, useVentas, ventaNueva, type Borrador } from '../borrador.ts'
-import { Campo, CampoPesos, Cantidad, Cargar, Envase, Etiqueta, Fallo, Opciones, Pantalla, plural, useDemorado, Vacio } from '../componentes/basicos.tsx'
+import { Campo, CampoPesos, Cantidad, Cargar, Fallo, Opciones, Pantalla, plural, useDemorado, Vacio } from '../componentes/basicos.tsx'
 import { BuscarProducto } from '../componentes/BuscarProducto.tsx'
+import { Icono } from '../componentes/dibujos.tsx'
 import { ElegirCliente } from '../componentes/ElegirCliente.tsx'
 import { AbrirTurno } from './Caja.tsx'
 
@@ -19,7 +20,7 @@ export function Vender() {
   const turno = useDatos<TurnoDetalle | null>('/turnos/actual')
   return (
     <Cargar consulta={turno}>{(t) => t ? <Mostrador /> : (
-      <Pantalla titulo="Vender" bajada="Para vender necesitás un turno de caja abierto."><AbrirTurno /></Pantalla>
+      <Pantalla titulo="Nueva venta" bajada="Para vender necesitás un turno de caja abierto."><AbrirTurno /></Pantalla>
     )}</Cargar>
   )
 }
@@ -81,7 +82,7 @@ function Mostrador() {
   }
 
   return (
-    <Pantalla titulo="Vender" ancha accion={b.items.length > 0 && <>
+    <Pantalla titulo="Nueva venta" ancha accion={b.items.length > 0 && <>
       <button type="button" className="simple" onClick={vaciar}>Vaciar venta</button>
       <button type="button" onClick={() => { nueva(); setPaso('productos') }}>Dejar en espera</button>
     </>}>
@@ -101,15 +102,17 @@ function Mostrador() {
           <Buscador alElegir={agregar} />
           {b.items.length === 0 ? <Vacio>Buscá un producto o pasá el lector de código de barras para empezar.</Vacio> : (
             <div className="lista carrito">
+              <div className="titulos" aria-hidden="true"><span>Producto</span><span>Cantidad</span><span>Precio</span><span>Cubre</span><span>Paga</span></div>
               {b.items.map((i) => {
                 const r = c?.renglones.find((x) => x.productoId === i.productoId)
                 return (
-                  <div className="fila" key={i.productoId}>
-                    <Envase nombre={i.nombre} forma={i.forma} />
-                    <span><strong>{i.nombre}</strong><small>{r && <>{pesos(r.precio)} cada uno{r.coberturaPct > 0 && `, cubre ${r.coberturaPct} %`}</>}</small>
-                      {r?.promocion && <Etiqueta tono="oferta">{r.promocion}: <span className="junto">−{pesos(r.descuento)}</span></Etiqueta>}</span>
+                  <div className="renglon" key={i.productoId}>
+                    <span className="que"><strong>{i.nombre}</strong><small>{NOMBRE_CONDICION[i.condicion]}{r && i.cantidad > 1 && `, ${pesos(r.precio)} cada uno`}</small>
+                      {r?.promocion && <small className="bien">{r.promocion}: <span className="junto">−{pesos(r.descuento)}</span></small>}</span>
                     <Cantidad nombre={i.nombre} valor={i.cantidad} alCambiar={(n) => cantidad(i.productoId, n)} />
-                    <b>{r ? pesos(r.subtotal) : ''}</b>
+                    <span className="precioLista">{r && pesos(r.subtotal + r.descuento)}</span>
+                    <span className="cubre">{r && r.cobertura > 0 && <><span className="bien">{pesos(r.cobertura)}</span><small>{r.coberturaPct} %</small></>}</span>
+                    <b>{r && pesos(r.aCargo)}</b>
                   </div>
                 )
               })}
@@ -192,7 +195,7 @@ function Vuelto({ efectivo }: { efectivo: number }) {
 function Buscador({ alElegir }: { alElegir: (p: ProductoResumen) => void }) {
   const faltante = useAccion((p: ProductoResumen) => pedir('POST', '/faltantes', { productoId: p.id, cantidad: 1 }), undefined, 'Anotado en el próximo pedido')
   return <>
-    <BuscarProducto etiqueta="Buscar producto para vender" alElegir={alElegir} sinStock={(p) => <button type="button" disabled={faltante.isPending} onClick={() => faltante.mutate(p)}>Anotar faltante</button>} />
+    <BuscarProducto etiqueta="Buscar producto para vender" ayuda="Pasá el lector o escribí el producto o la droga" alElegir={alElegir} sinStock={(p) => <button type="button" disabled={faltante.isPending} onClick={() => faltante.mutate(p)}>Anotar faltante</button>} />
     <Fallo error={faltante.error} />
   </>
 }
@@ -202,7 +205,9 @@ function Frecuentes({ alElegir }: { alElegir: (p: ProductoResumen) => void }) {
   if (!productos.data?.length) return null
   return (
     <section className="seccion"><h2>Lo que más sale</h2>
-      <div className="vitrina">{productos.data.map((p) => <button type="button" key={p.id} className="ficha" aria-label={`Agregar ${p.nombre}`} onClick={() => alElegir(p)}><span className="foto"><Envase nombre={p.nombre} forma={p.forma} /></span><span className="nombre">{p.nombre}</span><b className="precio">{pesosRedondos(p.precio)}</b><span className="agregar">Agregar</span></button>)}</div>
+      <div className="frecuentes">{productos.data.map((p) => (
+        <button type="button" key={p.id} aria-label={`Agregar ${p.nombre}`} onClick={() => alElegir(p)}><span>{p.nombre}<small>{pesosRedondos(p.precio)}</small></span><Icono de="mas" /></button>
+      ))}</div>
     </section>
   )
 }

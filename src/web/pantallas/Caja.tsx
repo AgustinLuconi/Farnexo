@@ -5,7 +5,7 @@ import { fechaHora } from '../../compartido/fechas.ts'
 import { BILLETES, NOMBRE_MEDIO, sumarBilletes } from '../../compartido/reglas.ts'
 import type { CajaEstado, Turno, TurnoDetalle } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
-import { Campo, CampoPesos, Cargar, Dialogo, Etiqueta, Fallo, Opciones, Pantalla, Seccion } from '../componentes/basicos.tsx'
+import { Campo, CampoPesos, Cargar, Dialogo, Etiqueta, Fallo, Opciones, Pantalla, Seccion, useAncho } from '../componentes/basicos.tsx'
 
 const TIPO: Record<string, string> = { venta: 'Venta', anulacion: 'Anulación', retiro: 'Retiro', gasto: 'Gasto', ingreso: 'Ingreso', cobro_cuenta: 'Cobro de cuenta', servicio: 'Servicio' }
 
@@ -14,24 +14,36 @@ export function Caja() {
   const turnos = useDatos<Turno[]>('/turnos')
   const [dialogo, setDialogo] = useState<'' | 'mover' | 'cerrar'>('')
   const navegar = useNavigate()
+  const ancho = useAncho()
+  const alCerrar = (id: number) => navegar(`/caja/${id}`)
+  const anteriores = (
+    <Seccion titulo="Turnos">
+      <Cargar consulta={turnos} vacio="Todavía no hay turnos.">{(lista) => (
+        <div className="lista">{lista.map((t) => (
+          <Link className="fila" key={t.id} to={`/caja/${t.id}`}><span><strong>{t.caja}, {t.usuario}</strong><small>{fechaHora(t.abierto)}</small></span><Resultado t={t} /></Link>
+        ))}</div>
+      )}</Cargar>
+    </Seccion>
+  )
   return (
-    <Pantalla titulo="Caja">
-      <Cargar consulta={actual}>{(t) => t ? <>
-        <div className="turno">
-          <p><strong>{t.caja} abierta</strong>Desde el {fechaHora(t.abierto)}, con {pesos(t.fondo)} de fondo</p>
-          <div className="botones"><button onClick={() => setDialogo('mover')}>Anotar movimiento</button><button className="principal" onClick={() => setDialogo('cerrar')}>Cerrar turno</button></div>
+    <Pantalla titulo="Caja" ancha>
+      <Cargar consulta={actual}>{(t) => t ? (
+        <div className={ancho ? 'conPanel' : 'apilados'}>
+          <div className="apilados">
+            <div className="turno">
+              <p><strong>{t.caja} abierta</strong>Desde el {fechaHora(t.abierto)}, con {pesos(t.fondo)} de fondo</p>
+              <div className="botones"><button onClick={() => setDialogo('mover')}>Anotar movimiento</button>{!ancho && <button className="principal" onClick={() => setDialogo('cerrar')}>Cerrar turno</button>}</div>
+            </div>
+            <Seccion titulo="Movimientos del turno"><Movimientos t={t} /></Seccion>
+          </div>
+          <div className="apilados">
+            {ancho && <section className="panel"><h2>Cerrar turno</h2><Cerrar alCerrar={alCerrar} /></section>}
+            {anteriores}
+          </div>
+          <Dialogo titulo="Anotar movimiento" abierto={dialogo === 'mover'} cerrar={() => setDialogo('')}><Mover alGuardar={() => setDialogo('')} /></Dialogo>
+          <Dialogo titulo={`Cerrar ${t.caja}`} abierto={dialogo === 'cerrar'} cerrar={() => setDialogo('')}><Cerrar alCerrar={alCerrar} /></Dialogo>
         </div>
-        <Seccion titulo="Movimientos del turno"><Movimientos t={t} /></Seccion>
-        <Dialogo titulo="Anotar movimiento" abierto={dialogo === 'mover'} cerrar={() => setDialogo('')}><Mover alGuardar={() => setDialogo('')} /></Dialogo>
-        <Dialogo titulo={`Cerrar ${t.caja}`} abierto={dialogo === 'cerrar'} cerrar={() => setDialogo('')}><Cerrar alCerrar={(id) => navegar(`/caja/${id}`)} /></Dialogo>
-      </> : <AbrirTurno />}</Cargar>
-      <Seccion titulo="Turnos">
-        <Cargar consulta={turnos} vacio="Todavía no hay turnos.">{(lista) => (
-          <div className="lista">{lista.map((t) => (
-            <Link className="fila" key={t.id} to={`/caja/${t.id}`}><span><strong>{t.caja}, {t.usuario}</strong><small>{fechaHora(t.abierto)}</small></span><Resultado t={t} /></Link>
-          ))}</div>
-        )}</Cargar>
-      </Seccion>
+      ) : <><AbrirTurno />{anteriores}</>}</Cargar>
     </Pantalla>
   )
 }
@@ -101,10 +113,16 @@ function Cerrar({ alCerrar }: { alCerrar: (id: number) => void }) {
 }
 
 const Movimientos = ({ t }: { t: TurnoDetalle }) => t.movimientos.length === 0 ? <p className="nada">Todavía no hay movimientos.</p> : (
-  <div className="lista">{t.movimientos.map((m) => {
-    const contenido = <><span><strong>{TIPO[m.tipo]}</strong><small>{fechaHora(m.creado)}, {NOMBRE_MEDIO[m.medio].toLowerCase()}. {m.detalle}</small></span><b>{pesos(m.importe)}</b></>
-    return m.ventaId ? <Link className="fila" key={m.id} to={`/ventas/${m.ventaId}`}>{contenido}</Link> : <div className="fila" key={m.id}>{contenido}</div>
-  })}</div>
+  <div className="tabla"><table>
+    <thead><tr><th scope="col">Tipo</th><th scope="col">Detalle</th><th scope="col">Medio</th><th scope="col">Fecha</th><th scope="col">Importe</th></tr></thead>
+    <tbody>{t.movimientos.map((m) => (
+      <tr key={m.id}>
+        <th scope="row">{m.ventaId ? <Link to={`/ventas/${m.ventaId}`}>{TIPO[m.tipo]}</Link> : TIPO[m.tipo]}</th>
+        <td>{m.detalle}</td><td>{NOMBRE_MEDIO[m.medio]}</td><td className="suave">{fechaHora(m.creado)}</td>
+        <td className={m.importe < 0 ? 'malo' : ''}>{pesos(m.importe)}</td>
+      </tr>
+    ))}</tbody>
+  </table></div>
 )
 
 export function VerTurno() {

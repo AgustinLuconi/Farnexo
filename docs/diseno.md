@@ -93,28 +93,22 @@ Las tablas están en [migraciones](../migraciones), con comentarios: `001_inicia
 
 ## 6. Pantallas
 
-Arriba, una tira verde con la sucursal y la persona, y debajo el buscador general. En la computadora sigue una fila de secciones: el mostrador a la vista y Stock, Clientes y Gestión desplegables. En el teléfono, una barra inferior con Inicio, Encargos, Vender en el centro, Stock y Más.
+En la computadora, un menú al costado con todas las secciones agrupadas y «Nueva venta» (F2) siempre primero. Arriba, el buscador general, si la caja está abierta, la sucursal y la persona. En el teléfono, una barra inferior con Inicio, Encargos, Nueva venta en el centro, Stock y Más.
 
-- **Vender** entra en una sola pantalla en la computadora: productos a la izquierda, cliente y cobro a la derecha. En el teléfono son tres pasos con el total siempre a la vista, y si falta un dato lleva hasta él.
+- **Nueva venta** entra en una sola pantalla en la computadora: productos a la izquierda, con cuánto cubre la obra social y cuánto paga el cliente en cada uno, y cliente y cobro a la derecha. En el teléfono son tres pasos con el total siempre a la vista, y si falta un dato lleva hasta él.
 - **Inicio** ordena por urgencia lo que hay para hacer, y cada línea lleva a donde se resuelve.
+- **Stock, Encargos y Clientes** muestran, con la pantalla ancha, la lista y al lado la ficha de lo elegido. Con menos lugar, la ficha se abre aparte.
+- **Caja** deja el conteo de billetes al costado de los movimientos, y sigue siendo a ciegas.
+
 ### El lenguaje visual
 
-La referencia es la tienda en línea de Farmacity, mirada el 23 de diciembre de 2026. Es una inspiración: el logo, el nombre, los textos y los dibujos de esta aplicación son propios, y no se usa ninguna imagen de esa tienda.
-
-| Qué se tomó | Cómo se adaptó al mostrador |
-| --- | --- |
-| Tira verde y buscador grande arriba | La tira dice en qué sucursal estás, y el buscador encuentra productos, clientes, encargos y ventas |
-| Ficha de producto: foto, nombre, laboratorio, etiqueta y precio fuerte | La ficha suma cómo se vende y cuánto stock queda |
-| Botón verde de lado a lado para agregar | «Lo que más sale», para vender sin buscar |
-| Accesos redondos en la portada | Los pendientes del día, con cuántos hay |
-| Carteles amarillos con el descuento en rojo | Las promociones vigentes |
-| Barra inferior con el carrito en el medio | La misma barra, con Vender en el medio |
+Es una herramienta de trabajo que se mira todo el día: tiene que ser sobria y rápida de leer.
 
 - **El nombre es Farnexo,** de farmacia y nexo, porque la aplicación une sucursales, stock y obras sociales. El logo son dos piezas que se unen y forman la cruz.
-- **Los envases están dibujados por código,** en `src/web/componentes/dibujos.tsx`. La forma sale del tipo de producto, el color sale del nombre y la marca va impresa. Un producto nuevo ya tiene su dibujo.
-- **Los colores tienen trabajo.** Verde es acción. Rojo es oferta o algo que no puede esperar. Naranja es el club y los avisos. Amarillo es solo para carteles de promoción. Los estados siempre llevan texto.
-- **La letra es Roboto,** angosta en los rótulos cortos. Los números tienen el mismo ancho, para comparar precios.
-- **No hay animaciones.** Hay modo claro y oscuro, según el teléfono.
+- **Los colores tienen trabajo.** Verde es lo que se toca, lo elegido y la marca. Rojo es lo que no puede esperar. Naranja son los avisos. No hay color de adorno, y los estados siempre llevan texto.
+- **Tablas para comparar, tarjetas para agrupar.** Un solo tipo de tarjeta, blanca y con una línea fina, y nunca una adentro de otra.
+- **La letra es IBM Plex Sans.** Los números tienen el mismo ancho, para comparar precios.
+- **No hay animaciones ni dibujos de productos.** Los íconos ayudan a encontrar la sección. Hay modo claro y oscuro, según el dispositivo.
 
 ## 7. Tecnologías
 

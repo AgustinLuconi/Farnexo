@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
-    "@fontsource-variable/roboto": "^5.3.1",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
     "@hono/node-server": "^2.1.13",
     "hono": "^5.0.5",
     "pg": "^8.23.1",
