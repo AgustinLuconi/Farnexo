@@ -4,7 +4,7 @@ import { pesos } from '../../compartido/dinero.ts'
 import { fechaHora } from '../../compartido/fechas.ts'
 import type { PedidoDetalle, PedidoResumen, Sugerencia, TransferenciaResumen } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
-import { Blister, Campo, CampoNumero, CampoPesos, Cantidad, Cargar, Dialogo, Etiqueta, Fallo, Opciones, Pantalla, plural, Seccion, Vacio } from '../componentes/basicos.tsx'
+import { Nivel, Campo, CampoNumero, CampoPesos, Cantidad, Cargar, Dialogo, Etiqueta, Fallo, Opciones, Pantalla, plural, Seccion, Vacio } from '../componentes/basicos.tsx'
 import { useUsuario } from '../sesion.tsx'
 
 const ESTADO = { borrador: ['ojo', 'Borrador'], enviado: ['marca', 'En camino'], recibido: ['bien', 'Recibido'], cancelado: ['neutro', 'Cancelado'] } as const
@@ -37,7 +37,7 @@ function Sugeridos() {
           <div className="lista productos">{g.map((s) => (
             <div className="fila conAcciones" key={s.productoId}>
               <span><Link to={`/stock/${s.productoId}`}><strong>{s.nombre}</strong></Link><small>Se repone al llegar a {s.puntoPedido}</small></span>
-              <span className="existencia"><Blister disponible={s.disponible} enCamino={s.enCamino} objetivo={s.objetivo} bajo /><small>{s.disponible} de {s.objetivo}</small></span>
+              <span className="existencia"><Nivel disponible={s.disponible} enCamino={s.enCamino} objetivo={s.objetivo} bajo /><small>{s.disponible} de {s.objetivo}</small></span>
               <b>Faltan {s.sugerido}</b>
               {s.sobraEn && <span className="botones"><button disabled={traer.isPending} onClick={() => traer.mutate(s)}>Traer {s.sobraEn.cantidad} de {s.sobraEn.sucursal}</button></span>}
             </div>

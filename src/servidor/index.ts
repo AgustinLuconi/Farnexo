@@ -5,6 +5,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { secureHeaders } from 'hono/secure-headers'
 import { fechaArgentina } from '../compartido/fechas.ts'
 import { crearApp, type Sesion } from './app.ts'
+import { nuevoToken } from './claves.ts'
 import { cargarEjemplo } from './datos/ejemplo.ts'
 import { una } from './db.ts'
 import { preparar } from './preparar.ts'
@@ -37,11 +38,18 @@ if (ejemplo && !(await una(db, 'SELECT 1 FROM usuario'))) {
   await cargarEjemplo(db)
 }
 
+// En una base vacía, la primera persona que entra crea la farmacia. El código evita que sea un desconocido.
+let instalacion: string | undefined
+if (!ejemplo && !(await una(db, 'SELECT 1 FROM usuario LIMIT 1'))) {
+  instalacion = process.env.CODIGO_INSTALACION?.trim() || nuevoToken().slice(0, 12)
+  console.log(`La base está vacía. Abrí la aplicación y creá tu farmacia con este código: ${instalacion}`)
+}
+
 const app = new Hono()
 app.use(secureHeaders({
   contentSecurityPolicy: { defaultSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:'], frameAncestors: ["'none'"] },
 }))
-app.route('/', crearApp({ db, sesion, ejemplo: !!ejemplo }))
+app.route('/', crearApp({ db, sesion, ejemplo: !!ejemplo, instalacion }))
 app.use(serveStatic({ root: './dist/web' }))
 app.get('*', serveStatic({ path: './dist/web/index.html' }))
 

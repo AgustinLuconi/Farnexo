@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { pesos } from '../../compartido/dinero.ts'
 import { fechaArgentina, fechaCorta } from '../../compartido/fechas.ts'
-import type { Presentacion, PresentacionDetalle, RecetaResumen, ResumenPlan } from '../../compartido/tipos.ts'
+import type { Presentacion, PresentacionDetalle, RecetaResumen, ResumenPlan, Salud } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
-import { CampoNumero, Cargar, Dialogo, Etiqueta, Fallo, Pantalla, plural, Seccion } from '../componentes/basicos.tsx'
+import { Campo, CampoNumero, Cargar, Dialogo, Etiqueta, Fallo, Pantalla, plural, Seccion } from '../componentes/basicos.tsx'
 import { useUsuario } from '../sesion.tsx'
 
 const ESTADO = {
@@ -19,13 +19,16 @@ const dia = (iso: string) => fechaCorta(fechaArgentina(new Date(iso)))
 const plazo = (dias: number) => dias < 0 ? `Se pasó el plazo por ${plural(-dias, 'día')}` : dias === 0 ? 'El plazo termina hoy' : dias === 1 ? 'Queda 1 día para presentar' : `Quedan ${dias} días para presentar`
 
 export function ObrasSociales() {
-  const { esTecnico } = useUsuario()
+  const { esTecnico, esTitular } = useUsuario()
+  const [nuevo, setNuevo] = useState(false)
+  const navegar = useNavigate()
+  const ejemplo = useDatos<Salud>('/salud').data?.ejemplo
   const planes = useDatos<ResumenPlan[]>('/planes')
   const presentaciones = useDatos<Presentacion[]>(esTecnico ? '/presentaciones' : null)
   return (
-    <Pantalla titulo="Obras sociales">
-      <p className="subtitulo">Las obras sociales y sus porcentajes son inventados.</p>
-      <Cargar consulta={planes}>{(lista) => (
+    <Pantalla titulo="Obras sociales" accion={esTitular && <button className="principal" onClick={() => setNuevo(true)}>Agregar plan</button>}>
+      {ejemplo && <p className="subtitulo">Las obras sociales y sus porcentajes son inventados.</p>}
+      <Cargar consulta={planes} vacio="Todavía no hay planes. Agregá uno con las reglas del convenio para poder vender con obra social.">{(lista) => (
         <div className="lista">{lista.map((p) => (
           <Link className="fila" key={p.id} to={`/obras-sociales/planes/${p.id}`}>
             <span><strong>{p.obraSocial}, {p.nombre}</strong><small>Cubre {p.cobertura} %, crónicos {p.coberturaCronica} %. {p.diasRestantes !== null && `${plazo(p.diasRestantes)}.`}</small></span>
@@ -45,6 +48,7 @@ export function ObrasSociales() {
           )}</Cargar>
         </Seccion>
       )}
+      <Dialogo titulo="Agregar plan" abierto={nuevo} cerrar={() => setNuevo(false)}><FormPlan alGuardar={(id) => navegar(`/obras-sociales/planes/${id}`)} /></Dialogo>
     </Pantalla>
   )
 }
@@ -100,19 +104,25 @@ export function VerPlan() {
   )
 }
 
-function FormPlan({ plan, alGuardar }: { plan: ResumenPlan; alGuardar: () => void }) {
-  const [d, setD] = useState({ ...plan })
-  const guardar = useAccion(() => pedir('PUT', `/planes/${plan.id}`, d), alGuardar)
+const PLAN_NUEVO = { obraSocial: '', nombre: '', cobertura: 40, coberturaCronica: 70, diasValidez: 30, maxProductos: 2, maxEnvases: 2, diasPresentar: 30, pideToken: false }
+
+function FormPlan({ plan, alGuardar }: { plan?: ResumenPlan; alGuardar: (id: number) => void }) {
+  const [d, setD] = useState(() => ({ ...PLAN_NUEVO, ...plan }))
+  const guardar = useAccion(() => plan ? pedir('PUT', `/planes/${plan.id}`, d).then(() => ({ id: plan.id })) : pedir<{ id: number }>('POST', '/planes', d), ({ id }) => alGuardar(id))
   const numero = (clave: 'cobertura' | 'coberturaCronica' | 'diasValidez' | 'maxProductos' | 'maxEnvases' | 'diasPresentar', etiqueta: string, minimo = 1, maximo = 365) =>
     <CampoNumero etiqueta={etiqueta} valor={d[clave]} minimo={minimo} maximo={maximo} alCambiar={(n) => setD({ ...d, [clave]: n })} />
   return (
     <form onSubmit={(e) => { e.preventDefault(); guardar.mutate(undefined) }}>
+      {!plan && <>
+        <Campo etiqueta="Obra social o prepaga"><input value={d.obraSocial} onChange={(e) => setD({ ...d, obraSocial: e.target.value })} maxLength={60} required /></Campo>
+        <Campo etiqueta="Plan"><input value={d.nombre} onChange={(e) => setD({ ...d, nombre: e.target.value })} maxLength={60} required /></Campo>
+      </>}
       <div className="dos">{numero('cobertura', 'Cobertura (%)', 0, 100)}{numero('coberturaCronica', 'En crónicos (%)', 0, 100)}</div>
       <div className="dos">{numero('diasValidez', 'Días que vale la receta')}{numero('diasPresentar', 'Días para presentar')}</div>
       <div className="dos">{numero('maxProductos', 'Productos por receta', 1, 20)}{numero('maxEnvases', 'Envases por producto', 1, 20)}</div>
       <label className="tilde"><input type="checkbox" checked={d.pideToken} onChange={(e) => setD({ ...d, pideToken: e.target.checked })} />Pide el token del paciente</label>
       <Fallo error={guardar.error} />
-      <button className="principal" disabled={guardar.isPending}>Guardar reglas</button>
+      <button className="principal" disabled={guardar.isPending}>{plan ? 'Guardar reglas' : 'Agregar plan'}</button>
     </form>
   )
 }

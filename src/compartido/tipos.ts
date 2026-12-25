@@ -9,6 +9,18 @@ export const NOMBRE_ROL: Record<Rol, string> = {
 }
 export interface Usuario { id: number; nombre: string; usuario: string; rol: Rol; sucursalId: number; sucursal: string }
 
+/** Una persona del equipo, como la ve el titular en Configuración. */
+export interface Miembro extends Usuario { activo: boolean }
+/** Lo que se sabe antes de ingresar. */
+export interface Salud {
+  ok: true
+  /** Datos inventados: se muestran los accesos de prueba. */
+  ejemplo: boolean
+  /** Base nueva, sin nadie cargado: hay que crear la farmacia. */
+  instalar: boolean
+  accesos: { nombre: string; usuario: string; rol: Rol; clave: string }[]
+}
+
 export interface Opcion { id: number; nombre: string }
 
 export interface ProductoResumen {

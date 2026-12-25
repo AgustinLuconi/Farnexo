@@ -5,7 +5,7 @@ import { fechaHora } from '../../compartido/fechas.ts'
 import { MEDIOS, NOMBRE_MEDIO, type Medio } from '../../compartido/reglas.ts'
 import type { ClienteDetalle, ClienteResumen, ResumenPlan } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
-import { Campo, CampoNumero, CampoPesos, Cargar, Dialogo, Etiqueta, Fallo, Opciones, Pantalla, Seccion, useDemorado } from '../componentes/basicos.tsx'
+import { Campo, CampoNumero, CampoPesos, Cargar, Dialogo, EnlaceFicha, Etiqueta, Fallo, Opciones, Pantalla, plural, Seccion, useAncho, useDemorado } from '../componentes/basicos.tsx'
 import { Icono } from '../componentes/dibujos.tsx'
 import { useUsuario } from '../sesion.tsx'
 import { Elegir } from './Stock.tsx'
@@ -16,21 +16,58 @@ export function Clientes() {
   const [texto, setTexto] = useState('')
   const [nuevo, setNuevo] = useState(false)
   const navegar = useNavigate()
+  const ancho = useAncho()
+  const [elegido, setElegido] = useState(0)
   const clientes = useDatos<ClienteResumen[]>(`/clientes?q=${encodeURIComponent(useDemorado(texto))}`)
   return (
-    <Pantalla titulo="Clientes" accion={<button className="principal" onClick={() => setNuevo(true)}>Agregar cliente</button>}>
+    <Pantalla titulo="Clientes" ancha accion={<button className="principal" onClick={() => setNuevo(true)}>Agregar cliente</button>}>
       <div className="buscar"><Icono de="buscar" /><input type="search" aria-label="Buscar cliente" placeholder="Nombre o DNI" value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
-      <Cargar consulta={clientes} vacio="No hay clientes con ese dato.">{(lista) => (
-        <div className="lista">{lista.map((c) => (
-          <Link className="fila" key={c.id} to={`/clientes/${c.id}`}>
-            <span><strong>{c.nombre}</strong><small>{c.afiliaciones.map((a) => a.plan).join(', ') || 'Sin obra social'}</small></span>
-            {c.club && <Etiqueta tono="club">Club</Etiqueta>}
-            {c.saldo > 0 && <span className="derecha"><b>{pesos(c.saldo)}</b><small>debe</small></span>}
-          </Link>
-        ))}</div>
-      )}</Cargar>
+      <Cargar consulta={clientes} vacio="No hay clientes con ese dato.">{(lista) => {
+        if (!ancho) return <TablaClientes lista={lista} />
+        const id = lista.some((c) => c.id === elegido) ? elegido : lista[0]!.id
+        return <div className="conPanel"><TablaClientes lista={lista} elegido={id} alElegir={setElegido} /><PanelCliente key={id} id={id} /></div>
+      }}</Cargar>
       <Dialogo titulo="Agregar cliente" abierto={nuevo} cerrar={() => setNuevo(false)}><FormCliente alGuardar={(id) => navegar(`/clientes/${id}`)} /></Dialogo>
     </Pantalla>
+  )
+}
+
+function TablaClientes({ lista, elegido, alElegir }: { lista: ClienteResumen[]; elegido?: number; alElegir?: (id: number) => void }) {
+  return (
+    <div className="tabla"><table>
+      <thead><tr><th scope="col">Cliente</th><th scope="col">DNI</th><th scope="col">Obra social</th><th scope="col">Club</th><th scope="col">Debe</th></tr></thead>
+      <tbody>{lista.map((c) => (
+        <tr key={c.id} data-elegida={c.id === elegido}>
+          <th scope="row"><EnlaceFicha a={`/clientes/${c.id}`} elegida={c.id === elegido} alElegir={alElegir && (() => alElegir(c.id))}>{c.nombre}</EnlaceFicha></th>
+          <td className="menor">{c.dni}</td>
+          <td>{c.afiliaciones.map((a) => a.plan).join('; ') || <span className="suave">Sin obra social</span>}</td>
+          <td>{c.club && <Etiqueta tono="club">Socio</Etiqueta>}</td>
+          <td>{c.saldo > 0 && pesos(c.saldo)}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  )
+}
+
+/** Lo que hace falta para atender a un cliente, al lado de la lista. El resto está en su ficha. */
+function PanelCliente({ id }: { id: number }) {
+  const [cobrando, setCobrando] = useState(false)
+  const cerrar = () => setCobrando(false)
+  return (
+    <aside className="panel" aria-label="Cliente elegido"><Cargar consulta={useDatos<ClienteDetalle>(`/clientes/${id}`)}>{(c) => <>
+      <div className="encabezado"><div><h2>{c.nombre}</h2><p className="suave">DNI {c.dni}{c.telefono && `, ${c.telefono}`}</p></div><Link className="boton" to={`/clientes/${c.id}`}>Ver ficha</Link></div>
+      {(c.club || c.afiliaciones.length > 0) && <dl className="pares">
+        {c.afiliaciones.map((a) => <div key={a.planId}><dt>{a.plan}</dt><dd>{a.numero}</dd></div>)}
+        {c.club && <div><dt>Club de la farmacia</dt><dd>{plural(c.puntos, 'punto')}</dd></div>}
+      </dl>}
+      {(c.limiteCredito > 0 || c.saldo !== 0) && <div className="saldo">
+        <p><small>{c.saldo < 0 ? 'A favor en cuenta corriente' : 'Debe en cuenta corriente'}</small><strong>{pesos(Math.abs(c.saldo))}</strong>{c.limiteCredito > 0 && <small>Límite de {pesos(c.limiteCredito)}</small>}</p>
+        {c.saldo > 0 && <button className="principal" onClick={() => setCobrando(true)}>Cobrar</button>}
+      </div>}
+      {c.tratamientos.length > 0 && <section><h3>Tratamientos</h3><ListaTratamientos lista={c.tratamientos} /></section>}
+      <section><h3>Últimas compras</h3>{c.compras.length ? <ListaVentas lista={c.compras.slice(0, 3)} /> : <p className="suave">Todavía no compró nada.</p>}</section>
+      <Dialogo titulo={`Cobrar a ${c.nombre}`} abierto={cobrando} cerrar={cerrar}><Cobrar c={c} alGuardar={cerrar} /></Dialogo>
+    </>}</Cargar></aside>
   )
 }
 

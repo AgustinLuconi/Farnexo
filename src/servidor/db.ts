@@ -3,6 +3,8 @@
  * Hay dos implementaciones: PostgreSQL (db-postgres.ts) y PGlite (db-pglite.ts), que es PostgreSQL compilado para
  * correr sin instalar nada. Las dos ejecutan el mismo SQL.
  */
+import { ErrorNegocio } from './errores.ts'
+
 export type Fila = Record<string, any>
 
 export interface Consulta {
@@ -38,3 +40,12 @@ export async function una<T = Fila>(db: Consulta, sql: string, valores?: unknown
 /** PostgreSQL avisa con el código 23505 cuando se repite un dato que tiene que ser único. */
 export const esRepetido = (error: unknown): error is { code: string; constraint?: string } =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '23505'
+
+/** Cambia el aviso general de dato repetido por uno que dice qué se repitió. */
+export async function sinRepetir<T>(mensaje: string, hacer: () => Promise<T>): Promise<T> {
+  try {
+    return await hacer()
+  } catch (error) {
+    throw esRepetido(error) ? new ErrorNegocio(mensaje) : error
+  }
+}

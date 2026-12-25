@@ -17,6 +17,21 @@ const cantidad = z.number().int().min(1).max(100_000)
 
 export const Ingreso = z.object({ usuario: texto(40), clave: z.string().min(1).max(200) })
 
+const usuario = z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,40}$/, 'El usuario lleva entre 3 y 40 letras sin acento, números, puntos o guiones')
+const claveNueva = z.string().min(10, 'La clave lleva al menos 10 caracteres').max(200)
+const rol = z.enum(['titular', 'farmaceutico', 'cajero'])
+
+/** La primera vez: crea la farmacia y a su titular. */
+export const Instalar = z.object({ codigo: texto(200), sucursal: texto(60), nombre: texto(), usuario, clave: claveNueva })
+export const NuevoMiembro = z.object({ nombre: texto(), usuario, rol, sucursalId: id, clave: claveNueva })
+export const CambiarMiembro = z.object({ nombre: texto(), rol, sucursalId: id, activo: z.boolean() })
+export const ClaveNueva = z.object({ clave: claveNueva })
+export const MiClave = z.object({ actual: z.string().min(1, 'Escribí tu clave actual').max(200), clave: claveNueva })
+
+export const Nombre = z.object({ nombre: texto(60) })
+export const NuevaSucursal = z.object({ nombre: texto(60), direccion: opcional() })
+export const NuevoServicio = z.object({ nombre: texto(60), minutos: z.number().int().min(5).max(120), precio: centavos })
+
 export const Producto = z.object({
   codigoBarras: z.string().trim().regex(/^\d{8,14}$/, 'El código de barras lleva entre 8 y 14 números'),
   nombre: texto(),
@@ -101,6 +116,7 @@ export const Plan = z.object({
   diasPresentar: z.number().int().min(1).max(365),
   pideToken: z.boolean(),
 })
+export const NuevoPlan = Plan.extend({ obraSocial: texto(60), nombre: texto(60) })
 export const NuevaPresentacion = z.object({ planId: id, recetas: z.array(id).min(1, 'Elegí al menos una receta').max(2000) })
 export const CobroPresentacion = z.object({
   debitos: z.array(z.object({ recetaId: id, motivo: texto(200), refacturable: z.boolean() })),

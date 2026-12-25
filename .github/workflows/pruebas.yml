@@ -1,0 +1,31 @@
+name: Pruebas
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: farmacia, POSTGRES_PASSWORD: farmacia, POSTGRES_DB: pruebas }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run tipos
+      - name: Pruebas con la base en memoria
+        run: npm test
+      - name: Pruebas con PostgreSQL
+        run: npm test
+        env: { DATABASE_URL_PRUEBAS: 'postgres://farmacia:farmacia@localhost:5432/pruebas' }
+      - run: npm run build
+      - run: npm run demo
+      - name: Guardar la demo compilada
+        uses: actions/upload-artifact@v4
+        with: { name: demo, path: dist/demo, retention-days: 14 }

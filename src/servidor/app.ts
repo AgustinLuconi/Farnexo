@@ -6,7 +6,7 @@ import { Hono, type Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import * as E from '../compartido/esquemas.ts'
-import type { Opcion, Rol, Usuario } from '../compartido/tipos.ts'
+import type { Opcion, Rol, Salud, Usuario } from '../compartido/tipos.ts'
 import { claveCorrecta, huella, nuevoToken } from './claves.ts'
 import type { Contexto } from './contexto.ts'
 import { esRepetido, una, type Db } from './db.ts'
@@ -14,9 +14,11 @@ import { CLAVE_EJEMPLO, USUARIOS_EJEMPLO } from './datos/usuarios.ts'
 import { ErrorNegocio } from './errores.ts'
 import * as clientes from './servicios/clientes.ts'
 import * as agenda from './servicios/agenda.ts'
+import * as catalogos from './servicios/catalogos.ts'
 import * as configuracion from './servicios/configuracion.ts'
 import * as consultas from './servicios/consultas.ts'
 import * as encargos from './servicios/encargos.ts'
+import * as equipo from './servicios/equipo.ts'
 import * as obras from './servicios/obras-sociales.ts'
 import * as pedidos from './servicios/pedidos.ts'
 import * as productos from './servicios/productos.ts'
@@ -41,6 +43,8 @@ interface Opciones {
   reloj?: () => Date
   /** Muestra en el ingreso los usuarios de prueba. Solo para bases con datos inventados. */
   ejemplo?: boolean
+  /** Código que hay que saber para crear la farmacia en una base vacía. Sin él, no se puede. */
+  instalacion?: string
 }
 type Entorno = { Variables: { ctx: Contexto } }
 
@@ -48,7 +52,7 @@ const HORAS_SESION = 12
 const INTENTOS = 5
 const ESPERA_MS = 5 * 60_000
 
-export function crearApp({ db, sesion, reloj = () => new Date(), ejemplo = false }: Opciones) {
+export function crearApp({ db, sesion, reloj = () => new Date(), ejemplo = false, instalacion }: Opciones) {
   const app = new Hono<Entorno>().basePath('/api')
   const fallidos = new Map<string, { cantidad: number; hasta: number }>()
 
@@ -73,32 +77,63 @@ export function crearApp({ db, sesion, reloj = () => new Date(), ejemplo = false
 
   app.get('/salud', async (c) => {
     await db.filas('SELECT 1')
-    return c.json({ ok: true, accesos: ejemplo ? USUARIOS_EJEMPLO.map((u) => ({ ...u, clave: CLAVE_EJEMPLO })) : [] })
+    const salud: Salud = {
+      ok: true, ejemplo, instalar: instalacion !== undefined && !(await una(db, 'SELECT 1 FROM usuario LIMIT 1')),
+      accesos: ejemplo ? USUARIOS_EJEMPLO.map((u) => ({ ...u, clave: CLAVE_EJEMPLO })) : [],
+    }
+    return c.json(salud)
   })
+
+  /** Cinco intentos fallidos con el mismo nombre obligan a esperar. Devuelve cómo anotar otro. */
+  function contarIntentos(nombre: string, ahora: Date) {
+    const previos = fallidos.get(nombre)
+    if (previos && previos.cantidad >= INTENTOS && previos.hasta > ahora.getTime()) {
+      throw new ErrorNegocio('Demasiados intentos. Esperá cinco minutos y probá de nuevo.', 429, 'intentos')
+    }
+    return () => {
+      if (fallidos.size > 10_000) fallidos.clear()
+      const cantidad = previos && previos.hasta > ahora.getTime() ? previos.cantidad + 1 : 1
+      fallidos.set(nombre, { cantidad, hasta: ahora.getTime() + ESPERA_MS })
+    }
+  }
+
+  async function abrirSesion(c: Context, usuarioId: number, sucursalId: number, ahora: Date) {
+    const token = nuevoToken()
+    await db.filas('DELETE FROM sesion WHERE vence < $1', [ahora])
+    await db.filas('INSERT INTO sesion (token_hash, usuario_id, vence, sucursal_id) VALUES ($1, $2, $3, coalesce((SELECT k.sucursal_id FROM turno t JOIN caja k ON k.id = t.caja_id WHERE t.usuario_id = $2 AND t.cerrado IS NULL), $4))',
+      [await huella(token), usuarioId, new Date(ahora.getTime() + HORAS_SESION * 3_600_000), sucursalId])
+    sesion.guardar(c, token)
+  }
 
   app.post('/ingresar', async (c) => {
     const datos = E.Ingreso.parse(await c.req.json())
     const nombre = datos.usuario.toLowerCase()
     const ahora = reloj()
-    const previos = fallidos.get(nombre)
-    if (previos && previos.cantidad >= INTENTOS && previos.hasta > ahora.getTime()) {
-      throw new ErrorNegocio('Demasiados intentos. Esperá cinco minutos y probá de nuevo.', 429, 'intentos')
-    }
+    const anotarFallo = contarIntentos(nombre, ahora)
     const usuario = await una<Usuario & { claveHash: string }>(db, 'SELECT u.id, u.nombre, u.usuario, u.rol, u.clave_hash, u.sucursal_id, s.nombre AS sucursal FROM usuario u JOIN sucursal s ON s.id = u.sucursal_id WHERE u.usuario = $1 AND u.activo', [nombre])
     if (!usuario || !(await claveCorrecta(datos.clave, usuario.claveHash))) {
-      if (fallidos.size > 10_000) fallidos.clear()
-      const cantidad = previos && previos.hasta > ahora.getTime() ? previos.cantidad + 1 : 1
-      fallidos.set(nombre, { cantidad, hasta: ahora.getTime() + ESPERA_MS })
+      anotarFallo()
       throw new ErrorNegocio('El usuario o la clave no coinciden.', 401, 'ingreso')
     }
     fallidos.delete(nombre)
-    const token = nuevoToken()
-    await db.filas('DELETE FROM sesion WHERE vence < $1', [ahora])
-    await db.filas('INSERT INTO sesion (token_hash, usuario_id, vence, sucursal_id) VALUES ($1, $2, $3, coalesce((SELECT k.sucursal_id FROM turno t JOIN caja k ON k.id = t.caja_id WHERE t.usuario_id = $2 AND t.cerrado IS NULL), $4))',
-      [await huella(token), usuario.id, new Date(ahora.getTime() + HORAS_SESION * 3_600_000), usuario.sucursalId])
-    sesion.guardar(c, token)
+    await abrirSesion(c, usuario.id, usuario.sucursalId, ahora)
     const { claveHash: _, ...publico } = usuario
     return c.json(publico)
+  })
+
+  app.post('/instalar', async (c) => {
+    if (instalacion === undefined) throw new ErrorNegocio('Esta farmacia ya está creada.', 403, 'permiso')
+    const datos = E.Instalar.parse(await c.req.json())
+    const ahora = reloj()
+    // Los paréntesis no entran en un nombre de usuario: no se mezcla con los intentos de nadie.
+    const anotarFallo = contarIntentos('(instalar)', ahora)
+    if ((await huella(datos.codigo)) !== (await huella(instalacion))) {
+      anotarFallo()
+      throw new ErrorNegocio('El código de instalación no coincide. Está en los registros del servidor.', 403, 'codigo')
+    }
+    const titular = await equipo.instalar(db, datos)
+    await abrirSesion(c, titular.id, titular.sucursalId, ahora)
+    return c.json({ ok: true }, 201)
   })
 
   app.post('/salir', async (c) => {
@@ -248,6 +283,27 @@ export function crearApp({ db, sesion, reloj = () => new Date(), ejemplo = false
   app.get('/libros/:libro', tecnico, async (c) => c.json(await consultas.verLibro(de(c), z.enum(['recetario', 'control']).parse(c.req.param('libro')))))
   app.get('/configuracion', async (c) => c.json(await configuracion.leerConfiguracion(db)))
   app.put('/configuracion', titular, async (c) => { await configuracion.guardarConfiguracion(db, await cuerpo(c, E.Configuracion)); return listo(c) })
+
+  // Lo que un titular carga una vez para que la farmacia pueda trabajar.
+  app.get('/equipo', titular, async (c) => c.json(await equipo.listarEquipo(de(c))))
+  app.post('/equipo', titular, async (c) => c.json(await equipo.agregarMiembro(de(c), await cuerpo(c, E.NuevoMiembro)), 201))
+  app.put('/equipo/:id', titular, async (c) => { await equipo.cambiarMiembro(de(c), num(c), await cuerpo(c, E.CambiarMiembro), ejemplo); return listo(c) })
+  app.post('/equipo/:id/clave', titular, async (c) => { await equipo.ponerClave(de(c), num(c), (await cuerpo(c, E.ClaveNueva)).clave, ejemplo); return listo(c) })
+  app.post('/mi-clave', async (c) => {
+    const { actual, clave } = await cuerpo(c, E.MiClave)
+    const anotarFallo = contarIntentos(de(c).usuario.usuario, reloj())
+    if (!(await equipo.cambiarMiClave(de(c), actual, clave, await huella(sesion.leer(c)!), ejemplo))) {
+      anotarFallo()
+      throw new ErrorNegocio('Tu clave actual no es esa.', 422, 'clave')
+    }
+    return listo(c)
+  })
+  app.post('/sucursales', titular, async (c) => c.json(await catalogos.agregarSucursal(de(c), await cuerpo(c, E.NuevaSucursal)), 201))
+  app.post('/cajas', titular, async (c) => c.json(await catalogos.agregarCaja(de(c), (await cuerpo(c, E.Nombre)).nombre), 201))
+  app.post('/laboratorios', titular, async (c) => c.json(await catalogos.agregarLaboratorio(de(c), (await cuerpo(c, E.Nombre)).nombre), 201))
+  app.get('/servicios', async (c) => c.json(await agenda.listarServicios(de(c))))
+  app.post('/servicios', titular, async (c) => c.json(await catalogos.agregarServicio(de(c), await cuerpo(c, E.NuevoServicio)), 201))
+  app.post('/planes', titular, async (c) => c.json(await catalogos.agregarPlan(de(c), await cuerpo(c, E.NuevoPlan)), 201))
 
   return app
 }

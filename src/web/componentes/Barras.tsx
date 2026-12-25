@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export interface Barra { clave: string; etiqueta: string; valor: number; texto: string; detalle: string }
+export interface Barra { clave: string; etiqueta: string; valor: number; texto: string; detalle: string; /** Valor corto para leer sin tocar la barra. */ corto?: string }
 
 /** Barras verticales de una sola serie. Al tocar o pasar por una, arriba se lee su valor. */
 export function Barras({ barras, titulo, resaltar, cadaCuantas = 1 }: { barras: Barra[]; titulo: string; resaltar?: string; cadaCuantas?: number }) {
@@ -10,11 +10,11 @@ export function Barras({ barras, titulo, resaltar, cadaCuantas = 1 }: { barras: 
   return (
     <figure className="grafico">
       <figcaption>{actual ? <><strong>{actual.texto}</strong> {actual.detalle}</> : titulo}</figcaption>
-      <div className="barras" onPointerLeave={() => setSobre(null)}>
+      <div className={barras.some((b) => b.corto) ? 'barras conValor' : 'barras'} onPointerLeave={() => setSobre(null)}>
         {barras.map((b, i) => (
           <button type="button" key={b.clave} className={b.clave === (sobre ?? resaltar) ? 'activa' : ''} aria-label={`${b.detalle}: ${b.texto}`}
             onPointerEnter={() => setSobre(b.clave)} onFocus={() => setSobre(b.clave)} onBlur={() => setSobre(null)} onClick={() => setSobre(b.clave)}>
-            <i style={{ height: `calc((100% - 24px) * ${b.valor === 0 ? 0 : Math.max(b.valor / mayor, 0.03).toFixed(3)})` }} />
+            <i style={{ height: `calc((100% - var(--aire)) * ${b.valor === 0 ? 0 : Math.max(b.valor / mayor, 0.03).toFixed(3)})` }}>{b.corto && <em>{b.corto}</em>}</i>
             <span>{i % cadaCuantas === 0 ? b.etiqueta : ''}</span>
           </button>
         ))}

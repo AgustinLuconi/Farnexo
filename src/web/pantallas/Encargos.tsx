@@ -4,7 +4,7 @@ import { fechaHora } from '../../compartido/fechas.ts'
 import { NOMBRE_CANAL, type Canal, type ClienteResumen, type Encargo, type EstadoEncargo } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
 import { conCliente, empezarVenta, ventaNueva } from '../borrador.ts'
-import { Campo, Cantidad, Cargar, Dialogo, Envase, Etiqueta, EtiquetaCondicion, Fallo, Mensaje, Opciones, Pantalla, plural, Seccion, Vacio, type Tono } from '../componentes/basicos.tsx'
+import { Campo, Cantidad, Cargar, Dialogo, EnlaceFicha, Etiqueta, EtiquetaCondicion, Fallo, Mensaje, Opciones, Pantalla, plural, Seccion, useAncho, Vacio, type Tono } from '../componentes/basicos.tsx'
 import { BuscarProducto } from '../componentes/BuscarProducto.tsx'
 import { ElegirCliente } from '../componentes/ElegirCliente.tsx'
 import { useUsuario } from '../sesion.tsx'
@@ -31,26 +31,42 @@ export function Encargos() {
   const [ver, setVer] = useState<(typeof COLUMNAS)[number]['estado']>('nuevo')
   const navegar = useNavigate()
   const encargos = useDatos<Encargo[]>('/encargos')
+  const ancho = useAncho()
+  const [elegido, setElegido] = useState(0)
   return (
     <Pantalla titulo="Encargos" bajada="El cliente pide antes y retira sin esperar, con un código corto." ancha accion={<button className="principal" onClick={() => setNuevo(true)}>Nuevo encargo</button>}>
-      <Cargar consulta={encargos}>{(lista) => <>
-        <div className="soloCelular"><Opciones titulo="Ver encargos" nombre="columna" compacto valor={ver} alCambiar={setVer}
-          opciones={COLUMNAS.map((c) => ({ valor: c.estado, texto: `${c.titulo} ${lista.filter((e) => e.estado === c.estado).length}` }))} /></div>
-        <div className="columnas" data-ver={ver}>{COLUMNAS.map((c) => {
-          const suyos = lista.filter((e) => e.estado === c.estado)
-          return (
-            <section key={c.estado} data-estado={c.estado} aria-label={c.titulo}>
-              <h2>{c.titulo}<span>{suyos.length}</span></h2>
-              {suyos.length === 0 ? <Vacio>{c.vacio}</Vacio> : suyos.map((e) => <Tarjeta key={e.id} e={e} />)}
-            </section>
-          )
-        })}</div>
-        {lista.some((e) => e.estado === 'entregado') && (
-          <Seccion titulo="Entregados en las últimas 24 horas">
-            <div className="lista">{lista.filter((e) => e.estado === 'entregado').map((e) => <Link className="fila" key={e.id} to={`/encargos/${e.id}`}><b className="codigo">{e.codigo}</b><span><strong>{e.nombre}</strong><small>{resumen(e)}</small></span></Link>)}</div>
-          </Seccion>
-        )}
-      </>}</Cargar>
+      <Cargar consulta={encargos}>{(lista) => {
+        const abiertos = lista.filter((e) => COLUMNAS.some((c) => c.estado === e.estado))
+        // Al entrar se muestra el que alguien ya está preparando.
+        const actual = ancho ? abiertos.find((e) => e.id === elegido) ?? abiertos.find((e) => e.estado === 'preparando') ?? abiertos[0] : undefined
+        const tablero = <>
+          <div className="soloCelular"><Opciones titulo="Ver encargos" nombre="columna" compacto valor={ver} alCambiar={setVer}
+            opciones={COLUMNAS.map((c) => ({ valor: c.estado, texto: `${c.titulo} ${lista.filter((e) => e.estado === c.estado).length}` }))} /></div>
+          <div className="columnas" data-ver={ver}>{COLUMNAS.map((c) => {
+            const suyos = lista.filter((e) => e.estado === c.estado)
+            return (
+              <section key={c.estado} data-estado={c.estado} aria-label={c.titulo}>
+                <h2>{c.titulo}<span>{suyos.length}</span></h2>
+                {suyos.length === 0 ? <Vacio>{c.vacio}</Vacio> : suyos.map((e) => <Tarjeta key={e.id} e={e} elegida={e === actual} alElegir={ancho ? () => setElegido(e.id) : undefined} />)}
+              </section>
+            )
+          })}</div>
+          {lista.some((e) => e.estado === 'entregado') && (
+            <Seccion titulo="Entregados en las últimas 24 horas">
+              <div className="lista">{lista.filter((e) => e.estado === 'entregado').map((e) => <Link className="fila" key={e.id} to={`/encargos/${e.id}`}><b className="codigo">{e.codigo}</b><span><strong>{e.nombre}</strong><small>{resumen(e)}</small></span></Link>)}</div>
+            </Seccion>
+          )}
+        </>
+        return actual ? (
+          <div className="conPanel"><div className="apilados">{tablero}</div>
+            <aside className="panel" aria-label="Encargo elegido" key={actual.id}>
+              <div className="encabezado"><h2>Encargo {actual.codigo}</h2><Estado e={actual} /></div>
+              <p className="suave">{contar(actual)}</p>
+              <Detalle e={actual} />
+            </aside>
+          </div>
+        ) : tablero
+      }}</Cargar>
       <Dialogo titulo="Nuevo encargo" abierto={nuevo} cerrar={() => setNuevo(false)}><Nuevo alGuardar={(id) => navegar(`/encargos/${id}`)} /></Dialogo>
     </Pantalla>
   )
@@ -58,16 +74,16 @@ export function Encargos() {
 
 const resumen = (e: Encargo) => e.items.map((i) => `${i.cantidad} × ${i.nombre}`).join(', ')
 
-function Tarjeta({ e }: { e: Encargo }) {
+function Tarjeta({ e, elegida, alElegir }: { e: Encargo; elegida: boolean; alElegir?: () => void }) {
   const f = falta(e.prometido)
   const noAlcanza = e.estado === 'nuevo' && e.items.some((i) => i.disponible < i.cantidad)
   return (
-    <Link className="tarjeta" to={`/encargos/${e.id}`}>
+    <EnlaceFicha className="tarjeta" a={`/encargos/${e.id}`} elegida={elegida} alElegir={alElegir}>
       <span className="arriba"><b className="codigo">{e.codigo}</b>{e.estado !== 'listo' && <Etiqueta tono={f.tarde ? 'malo' : 'neutro'}>{f.texto}</Etiqueta>}</span>
       <strong>{e.nombre}</strong>
       <small>{resumen(e)}</small>
-      <span className="abajo"><small>{NOMBRE_CANAL[e.canal]}</small>{noAlcanza && <Etiqueta tono="malo">Falta stock</Etiqueta>}{e.items.some((i) => i.condicion !== 'libre') && <Etiqueta tono="marca">Con receta</Etiqueta>}</span>
-    </Link>
+      <span className="abajo"><small>{NOMBRE_CANAL[e.canal]}</small>{noAlcanza && <Etiqueta tono="malo">Falta stock</Etiqueta>}{e.items.some((i) => i.condicion !== 'libre') && <Etiqueta>Con receta</Etiqueta>}</span>
+    </EnlaceFicha>
   )
 }
 
@@ -100,49 +116,57 @@ function Nuevo({ alGuardar }: { alGuardar: (id: number) => void }) {
   )
 }
 
+const Estado = ({ e }: { e: Encargo }) => <Etiqueta tono={NOMBRE_ESTADO[e.estado][0]}>{NOMBRE_ESTADO[e.estado][1]}</Etiqueta>
+const contar = (e: Encargo) => `${e.nombre}${e.telefono && `, ${e.telefono}`}. Pedido por ${NOMBRE_CANAL[e.canal].toLowerCase()} el ${fechaHora(e.creado)}, prometido para el ${fechaHora(e.prometido)}.`
+
 export function VerEncargo() {
   const { id } = useParams()
+  return (
+    <Cargar consulta={useDatos<Encargo>(`/encargos/${id}`)}>{(e) => (
+      <Pantalla titulo={`Encargo ${e.codigo}`} volver={{ a: '/encargos', texto: 'Encargos' }} accion={<Estado e={e} />} bajada={contar(e)}><Detalle e={e} /></Pantalla>
+    )}</Cargar>
+  )
+}
+
+/** Qué lleva el encargo y lo que se puede hacer con él. Se usa en su ficha y al lado del tablero. */
+function Detalle({ e }: { e: Encargo }) {
   const { sucursal } = useUsuario()
   const navegar = useNavigate()
   const [avisando, setAvisando] = useState(false)
-  const preparar = useAccion(() => pedir('POST', `/encargos/${id}/preparar`), undefined, 'Productos reservados')
-  const cancelar = useAccion(() => pedir('POST', `/encargos/${id}/cancelar`), undefined, 'Encargo cancelado')
-  const entregar = useAccion(async (e: Encargo) => {
+  const preparar = useAccion(() => pedir('POST', `/encargos/${e.id}/preparar`), undefined, 'Productos reservados')
+  const cancelar = useAccion(() => pedir('POST', `/encargos/${e.id}/cancelar`), undefined, 'Encargo cancelado')
+  const entregar = useAccion(async () => {
     const nueva = ventaNueva()
     const base = e.clienteId ? conCliente(nueva, await pedir<ClienteResumen>('GET', `/clientes/${e.clienteId}`)) : nueva
     empezarVenta({ ...base, encargo: { id: e.id, codigo: e.codigo }, items: e.items.map(({ productoId, nombre, forma, condicion, cantidad }) => ({ productoId, nombre, forma, condicion, cantidad })) })
   }, () => navegar('/vender'))
   return (
-    <Cargar consulta={useDatos<Encargo>(`/encargos/${id}`)}>{(e) => (
-      <Pantalla titulo={`Encargo ${e.codigo}`} volver={{ a: '/encargos', texto: 'Encargos' }} accion={<Etiqueta tono={NOMBRE_ESTADO[e.estado][0]}>{NOMBRE_ESTADO[e.estado][1]}</Etiqueta>}
-        bajada={`${e.nombre}${e.telefono && `, ${e.telefono}`}. Pedido por ${NOMBRE_CANAL[e.canal].toLowerCase()} el ${fechaHora(e.creado)}, prometido para el ${fechaHora(e.prometido)}.`}>
-        {e.nota && <p className="nota ojo">{e.nota}</p>}
-        {e.estado === 'preparando' && <Controlar e={e} />}
-        <div className="lista">{e.items.map((i) => (
-          <div className="fila" key={i.productoId}>
-            <Envase nombre={i.nombre} forma={i.forma} />
-            <span><strong>{i.cantidad} × {i.nombre}</strong><small>{e.estado === 'nuevo' ? `Hay ${i.disponible} para vender` : i.codigoBarras}</small></span>
-            <EtiquetaCondicion condicion={i.condicion} />
-            {e.estado === 'preparando' && <Etiqueta tono={i.controlado === i.cantidad ? 'bien' : 'neutro'}>{i.controlado} de {i.cantidad}</Etiqueta>}
-          </div>
-        ))}</div>
-        <Fallo error={preparar.error ?? cancelar.error ?? entregar.error} />
-        {e.controlo && <p className="suave">Controló {e.controlo}{e.listo && `, el ${fechaHora(e.listo)}`}.</p>}
-        <div className="botones">
-          {e.estado === 'nuevo' && <button className="principal" disabled={preparar.isPending} onClick={() => preparar.mutate(undefined)}>Empezar a preparar</button>}
-          {e.estado === 'listo' && <>
-            <button className="principal" disabled={entregar.isPending} onClick={() => entregar.mutate(e)}>Entregar y cobrar</button>
-            <button onClick={() => setAvisando(true)}>Avisar que está listo</button>
-          </>}
-          {e.ventaId && <Link className="boton" to={`/ventas/${e.ventaId}`}>Ver la venta</Link>}
-          {['nuevo', 'preparando', 'listo'].includes(e.estado) && <button className="simple malo" disabled={cancelar.isPending} onClick={() => cancelar.mutate(undefined)}>Cancelar encargo</button>}
+    <>
+      {e.nota && <p className="nota ojo">{e.nota}</p>}
+      {e.estado === 'preparando' && <Controlar e={e} />}
+      <div className="lista">{e.items.map((i) => (
+        <div className="fila" key={i.productoId}>
+          <span><strong>{i.cantidad} × {i.nombre}</strong><small>{e.estado === 'nuevo' ? `Hay ${i.disponible} para vender` : i.codigoBarras}</small></span>
+          <EtiquetaCondicion condicion={i.condicion} />
+          {e.estado === 'preparando' && <Etiqueta tono={i.controlado === i.cantidad ? 'bien' : 'neutro'}>{i.controlado} de {i.cantidad}</Etiqueta>}
         </div>
-        <Dialogo titulo="Avisar que está listo" abierto={avisando} cerrar={() => setAvisando(false)}>
-          <p>La aplicación no manda mensajes. Copialo y mandalo desde el WhatsApp de la farmacia.</p>
-          <Mensaje texto={`Hola ${e.nombre.split(' ')[0]}, tu encargo ${e.codigo} ya está listo en la sucursal ${sucursal}. Mostrá ese código en el mostrador y lo retirás sin hacer fila.`} />
-        </Dialogo>
-      </Pantalla>
-    )}</Cargar>
+      ))}</div>
+      <Fallo error={preparar.error ?? cancelar.error ?? entregar.error} />
+      {e.controlo && <p className="suave">Controló {e.controlo}{e.listo && `, el ${fechaHora(e.listo)}`}.</p>}
+      <div className="botones">
+        {e.estado === 'nuevo' && <button className="principal" disabled={preparar.isPending} onClick={() => preparar.mutate(undefined)}>Empezar a preparar</button>}
+        {e.estado === 'listo' && <>
+          <button className="principal" disabled={entregar.isPending} onClick={() => entregar.mutate(undefined)}>Entregar y cobrar</button>
+          <button onClick={() => setAvisando(true)}>Avisar que está listo</button>
+        </>}
+        {e.ventaId && <Link className="boton" to={`/ventas/${e.ventaId}`}>Ver la venta</Link>}
+        {['nuevo', 'preparando', 'listo'].includes(e.estado) && <button className="simple malo" disabled={cancelar.isPending} onClick={() => cancelar.mutate(undefined)}>Cancelar encargo</button>}
+      </div>
+      <Dialogo titulo="Avisar que está listo" abierto={avisando} cerrar={() => setAvisando(false)}>
+        <p>La aplicación no manda mensajes. Copialo y mandalo desde el WhatsApp de la farmacia.</p>
+        <Mensaje texto={`Hola ${e.nombre.split(' ')[0]}, tu encargo ${e.codigo} ya está listo en la sucursal ${sucursal}. Mostrá ese código en el mostrador y lo retirás sin hacer fila.`} />
+      </Dialogo>
+    </>
   )
 }
 
