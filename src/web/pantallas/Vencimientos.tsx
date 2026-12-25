@@ -13,13 +13,15 @@ export function Vencimientos() {
   const devolver = useAccion((grupo: LotePorVencer[]) => pedir('POST', '/devoluciones', { proveedorId: grupo[0]!.proveedorId, lotes: grupo.map((l) => l.id) }))
 
   const fila = (l: LotePorVencer) => (
-    <div className="fila" key={l.id}>
+    <div className="fila conAcciones" key={l.id}>
       <span>
         <Link to={`/stock/${l.productoId}`}><strong>{l.producto}</strong></Link>
         <small>{plural(l.cantidad, 'unidad', 'unidades')} del lote {l.numero}, vence {mesCorto(l.vencimiento)}</small>
       </span>
-      {l.dias < 0 ? <Etiqueta tono="malo">Vencido</Etiqueta> : <Etiqueta tono={l.dias <= 30 ? 'malo' : 'ojo'}>{plural(l.dias, 'día')}</Etiqueta>}
-      {esTecnico && <button disabled={apartar.isPending} onClick={() => apartar.mutate(l)}>{l.apartado ? 'Volver a vender' : 'Apartar'}</button>}
+      <span className="botones">
+        {l.dias < 0 ? <Etiqueta tono="malo">Vencido</Etiqueta> : <Etiqueta tono={l.dias <= 30 ? 'malo' : 'ojo'}>{plural(l.dias, 'día')}</Etiqueta>}
+        {esTecnico && <button disabled={apartar.isPending} onClick={() => apartar.mutate(l)}>{l.apartado ? 'Volver a vender' : 'Apartar'}</button>}
+      </span>
     </div>
   )
 
