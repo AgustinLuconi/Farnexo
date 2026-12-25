@@ -1,0 +1,25 @@
+name: Publicar la demo
+# Sube a GitHub Pages la versión que corre entera en el navegador. Mientras Pages no esté activado, no hace nada.
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: demo, cancel-in-progress: true }
+
+jobs:
+  publicar:
+    if: github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.pagina.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run demo
+      - name: Imagen para cuando se comparte el enlace
+        run: cp docs/capturas/inicio.png dist/demo/portada.png
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist/demo }
+      - id: pagina
+        uses: actions/deploy-pages@v4

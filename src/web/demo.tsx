@@ -12,7 +12,7 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import '@fontsource-variable/ibm-plex-sans/wght.css'
 import { crearApp } from '../servidor/app.ts'
-import { cargarEjemplo } from '../servidor/datos/ejemplo.ts'
+import { cargarEjemplo, citasDeEjemplo } from '../servidor/datos/ejemplo.ts'
 import { envolverPglite } from '../servidor/db-pglite.ts'
 import type { Db } from '../servidor/db.ts'
 import { migrar } from '../servidor/migrar.ts'
@@ -65,7 +65,11 @@ async function empezar() {
   const db = await encender()
   await migrar(db, migraciones)
   mostrar('Abriendo tus datos…', 0.7)
-  if (!(await abrirGuardado(db, migraciones.map((m) => m.nombre).sort()))) await inventar(db)
+  if (await abrirGuardado(db, migraciones.map((m) => m.nombre).sort())) {
+    // Al volver otro día, la agenda no tiene que estar vacía.
+    await citasDeEjemplo(db)
+    guardarPronto()
+  } else await inventar(db)
   abrirApp(db)
 }
 

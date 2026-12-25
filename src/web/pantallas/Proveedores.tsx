@@ -4,23 +4,66 @@ import { pesos } from '../../compartido/dinero.ts'
 import { fechaHora } from '../../compartido/fechas.ts'
 import type { ProveedorDetalle, ProveedorResumen } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
-import { Campo, CampoNumero, CampoPesos, Cargar, Dialogo, Fallo, Pantalla, plural, Seccion } from '../componentes/basicos.tsx'
+import { Campo, CampoNumero, CampoPesos, Cargar, Dialogo, EnlaceFicha, Fallo, Pantalla, plural, Seccion, useAncho } from '../componentes/basicos.tsx'
 import { useUsuario } from '../sesion.tsx'
 
 export function Proveedores() {
   const { esTecnico, esTitular } = useUsuario()
   const [nuevo, setNuevo] = useState(false)
   const navegar = useNavigate()
+  const conFicha = useAncho() && esTecnico
+  const [elegido, setElegido] = useState(0)
   return (
-    <Pantalla titulo="Proveedores" accion={esTitular && <button onClick={() => setNuevo(true)}>Agregar proveedor</button>}>
-      <Cargar consulta={useDatos<ProveedorResumen[]>('/proveedores')} vacio="Todavía no hay proveedores.">{(lista) => (
-        <div className="lista">{lista.map((p) => {
-          const contenido = <><span><strong>{p.nombre}</strong><small>Entrega en {plural(p.diasEntrega, 'día')}</small></span><span className="derecha"><b>{pesos(p.saldo)}</b><small>le debés</small></span></>
-          return esTecnico ? <Link className="fila" key={p.id} to={`/proveedores/${p.id}`}>{contenido}</Link> : <div className="fila" key={p.id}>{contenido}</div>
-        })}</div>
-      )}</Cargar>
+    <Pantalla titulo="Proveedores" ancha accion={esTitular && <button className="principal" onClick={() => setNuevo(true)}>Agregar proveedor</button>}>
+      <Cargar consulta={useDatos<ProveedorResumen[]>('/proveedores')} vacio="Todavía no hay proveedores.">{(lista) => {
+        if (!conFicha) return <TablaProveedores lista={lista} />
+        const id = lista.some((p) => p.id === elegido) ? elegido : lista[0]!.id
+        return <div className="conPanel"><TablaProveedores lista={lista} elegido={id} alElegir={setElegido} /><PanelProveedor key={id} id={id} /></div>
+      }}</Cargar>
       <Dialogo titulo="Agregar proveedor" abierto={nuevo} cerrar={() => setNuevo(false)}><FormProveedor alGuardar={(id) => navegar(`/proveedores/${id}`)} /></Dialogo>
     </Pantalla>
+  )
+}
+
+function TablaProveedores({ lista, elegido, alElegir }: { lista: ProveedorResumen[]; elegido?: number; alElegir?: (id: number) => void }) {
+  const { esTecnico } = useUsuario()
+  return (
+    <div className="tabla"><table>
+      <thead><tr><th scope="col">Proveedor</th><th scope="col">CUIT</th><th scope="col">Entrega</th><th scope="col">Devoluciones</th><th scope="col">Le debés</th></tr></thead>
+      <tbody>{lista.map((p) => (
+        <tr key={p.id} data-elegida={p.id === elegido}>
+          <th scope="row">{esTecnico ? <EnlaceFicha a={`/proveedores/${p.id}`} elegida={p.id === elegido} alElegir={alElegir && (() => alElegir(p.id))}>{p.nombre}</EnlaceFicha> : p.nombre}</th>
+          <td className="menor junto">{p.cuit}</td>
+          <td className="junto"><span className="plegada">Entrega en </span>{plural(p.diasEntrega, 'día')}</td>
+          <td className="menor junto">Hasta {plural(p.diasDevolucion, 'día')} antes</td>
+          <td>{pesos(p.saldo)}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  )
+}
+
+const Movimientos = ({ lista }: { lista: ProveedorDetalle['movimientos'] }) => (
+  <div className="lista">{lista.map((m) => (
+    <div className="fila" key={m.id}><span><strong>{m.detalle}</strong><small>{fechaHora(m.creado)}</small></span><b className={m.importe < 0 ? 'bien' : ''}>{pesos(m.importe)}</b></div>
+  ))}</div>
+)
+
+/** La cuenta del proveedor, al lado de la lista. Editarlo y ver todo está en su ficha. */
+function PanelProveedor({ id }: { id: number }) {
+  const { esTitular } = useUsuario()
+  const [pagando, setPagando] = useState(false)
+  const cerrar = () => setPagando(false)
+  return (
+    <aside className="panel" aria-label="Proveedor elegido"><Cargar consulta={useDatos<ProveedorDetalle>(`/proveedores/${id}`)}>{(p) => <>
+      <div className="encabezado"><div><h2>{p.nombre}</h2><p className="suave">CUIT {p.cuit}{p.telefono && `, ${p.telefono}`}</p></div><Link className="boton" to={`/proveedores/${p.id}`}>Ver ficha</Link></div>
+      <div className="saldo">
+        <p><small>Le debés</small><strong>{pesos(p.saldo)}</strong></p>
+        {esTitular && p.saldo > 0 && <button className="principal" onClick={() => setPagando(true)}>Registrar pago</button>}
+      </div>
+      <section><h3>Últimos movimientos</h3>{p.movimientos.length ? <Movimientos lista={p.movimientos.slice(0, 5)} /> : <p className="suave">Todavía no hay compras ni pagos.</p>}</section>
+      <Dialogo titulo={`Pagar a ${p.nombre}`} abierto={pagando} cerrar={cerrar}><Pagar p={p} alGuardar={cerrar} /></Dialogo>
+    </>}</Cargar></aside>
   )
 }
 
@@ -40,9 +83,7 @@ export function VerProveedor() {
         </dl>
         <Seccion titulo="Cuenta" accion={esTitular && p.saldo > 0 && <button className="principal" onClick={() => setDialogo('pagar')}>Registrar pago</button>}>
           <p className="cifra">{pesos(p.saldo)}<small>le debés</small></p>
-          {p.movimientos.length > 0 && <div className="lista">{p.movimientos.map((m) => (
-            <div className="fila" key={m.id}><span><strong>{m.detalle}</strong><small>{fechaHora(m.creado)}</small></span><b className={m.importe < 0 ? 'bien' : ''}>{pesos(m.importe)}</b></div>
-          ))}</div>}
+          {p.movimientos.length > 0 && <Movimientos lista={p.movimientos} />}
         </Seccion>
         <Dialogo titulo="Editar proveedor" abierto={dialogo === 'editar'} cerrar={cerrar}><FormProveedor proveedor={p} alGuardar={cerrar} /></Dialogo>
         <Dialogo titulo={`Pagar a ${p.nombre}`} abierto={dialogo === 'pagar'} cerrar={cerrar}><Pagar p={p} alGuardar={cerrar} /></Dialogo>

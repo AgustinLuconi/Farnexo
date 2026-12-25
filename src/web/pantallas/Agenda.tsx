@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { pesos } from '../../compartido/dinero.ts'
 import { fechaArgentina, sumarDias } from '../../compartido/fechas.ts'
 import type { Agenda as Datos, Cita, ClienteResumen, Servicio } from '../../compartido/tipos.ts'
 import { NOMBRE_MEDIO } from '../../compartido/reglas.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
-import { Campo, Cargar, Dialogo, Etiqueta, Fallo, Opciones, Pantalla, plural, Vacio } from '../componentes/basicos.tsx'
+import { Campo, Cargar, Dialogo, Etiqueta, Fallo, Opciones, Pantalla, plural, useAncho, Vacio } from '../componentes/basicos.tsx'
 import { ElegirCliente } from '../componentes/ElegirCliente.tsx'
+import { useUsuario } from '../sesion.tsx'
 
 const LARGA = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const HORA = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })
@@ -27,13 +29,15 @@ export function horariosLibres(fecha: string, minutos: number, citas: Pick<Cita,
 export function Agenda() {
   const hoy = fechaArgentina(new Date())
   const [fecha, setFecha] = useState(hoy)
+  const ancho = useAncho()
   const [reservando, setReservando] = useState(false)
+  const [reservas, setReservas] = useState(0)
   const [cobrando, setCobrando] = useState<Cita | null>(null)
   const agenda = useDatos<Datos>(`/agenda?fecha=${fecha}`)
   const cerrar = useAccion(({ id, como }: { id: number; como: 'ausente' | 'cancelar' }) => pedir('POST', `/citas/${id}/${como}`), undefined, 'Agenda actualizada')
   const titulo = LARGA.format(new Date(fecha))
   return (
-    <Pantalla titulo="Agenda" bajada="Vacunas, presión e inyectables, con horario y sin fila." accion={<button className="principal" onClick={() => setReservando(true)}>Reservar</button>}>
+    <Pantalla titulo="Agenda" bajada="Vacunas, presión e inyectables, con horario y sin fila." ancha accion={!ancho && <button className="principal" onClick={() => setReservando(true)}>Reservar</button>}>
       <div className="dia">
         <h2>{fecha === hoy ? 'Hoy, ' : ''}{titulo}</h2>
         <div className="unidos">
@@ -43,7 +47,7 @@ export function Agenda() {
         </div>
       </div>
       <Fallo error={cerrar.error} />
-      <Cargar consulta={agenda}>{(a) => <>
+      <Cargar consulta={agenda}>{(a) => <div className={ancho ? 'conPanel' : 'apilados'}>
         {a.citas.length === 0 ? <Vacio>No hay nada reservado para este día.</Vacio> : (
           <ol className="horario">{a.citas.map((c) => (
             <li key={c.id} className={c.estado}>
@@ -61,14 +65,22 @@ export function Agenda() {
             </li>
           ))}</ol>
         )}
+        {/* Después de cada reserva el formulario empieza de nuevo. */}
+        {ancho && <section className="panel"><h2>Reservar</h2><Reservar key={`${fecha} ${reservas}`} fecha={fecha} agenda={a} alGuardar={() => setReservas(reservas + 1)} /></section>}
         <Dialogo titulo={`Reservar para el ${titulo}`} abierto={reservando} cerrar={() => setReservando(false)}><Reservar fecha={fecha} agenda={a} alGuardar={() => setReservando(false)} /></Dialogo>
         <Dialogo titulo={`Atender a ${cobrando?.nombre ?? ''}`} abierto={cobrando !== null} cerrar={() => setCobrando(null)}>{cobrando && <Atender c={cobrando} alGuardar={() => setCobrando(null)} />}</Dialogo>
-      </>}</Cargar>
+      </div>}</Cargar>
     </Pantalla>
   )
 }
 
 function Reservar({ fecha, agenda, alGuardar }: { fecha: string; agenda: Datos; alGuardar: () => void }) {
+  const { esTitular } = useUsuario()
+  if (agenda.servicios.length === 0) return <p className="nota ojo">Todavía no hay servicios para reservar.{esTitular ? <Link to="/configuracion">Agregar en Configuración</Link> : ' Los agrega el titular.'}</p>
+  return <FormReserva fecha={fecha} agenda={agenda} alGuardar={alGuardar} />
+}
+
+function FormReserva({ fecha, agenda, alGuardar }: { fecha: string; agenda: Datos; alGuardar: () => void }) {
   const [servicio, setServicio] = useState<Servicio>(agenda.servicios[0]!)
   const [cliente, setCliente] = useState<ClienteResumen | null>(null)
   const [d, setD] = useState({ nombre: '', telefono: '', hora: '', nota: '' })
