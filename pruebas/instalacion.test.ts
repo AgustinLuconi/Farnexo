@@ -148,16 +148,22 @@ describe('una farmacia nueva', () => {
   })
 })
 
-test('en la demo pública nadie puede dejar afuera a los usuarios de prueba', async () => {
-  await db.ejecutar('DROP SCHEMA public CASCADE; CREATE SCHEMA public')
-  await db.cerrar()
-  db = await baseDePrueba()
-  await cargarEjemplo(db)
-  const visita = servidor({ ejemplo: true })('visita')
-  await bien(visita('POST', '/ingresar', { usuario: 'titular', clave: 'farmacia' }))
-  const equipo = await bien(visita('GET', '/equipo'))
-  const caja = equipo.find((m: any) => m.usuario === 'caja')
-  expect((await visita('PUT', `/equipo/${caja.id}`, { nombre: 'x', rol: 'cajero', sucursalId: 1, activo: false })).estado).toBe(403)
-  expect((await visita('POST', `/equipo/${caja.id}/clave`, { clave: CLAVE })).estado).toBe(403)
-  expect((await visita('POST', '/mi-clave', { actual: 'farmacia', clave: CLAVE })).estado).toBe(403)
+describe('la demo pública', () => {
+  // Inventar un mes de ventas tarda: va acá, que tiene más tiempo que una prueba.
+  beforeAll(async () => {
+    await db.ejecutar('DROP SCHEMA public CASCADE; CREATE SCHEMA public')
+    await db.cerrar()
+    db = await baseDePrueba()
+    await cargarEjemplo(db)
+  }, 120_000)
+
+  test('nadie puede dejar afuera a los usuarios de prueba', async () => {
+    const visita = servidor({ ejemplo: true })('visita')
+    await bien(visita('POST', '/ingresar', { usuario: 'titular', clave: 'farmacia' }))
+    const equipo = await bien(visita('GET', '/equipo'))
+    const caja = equipo.find((m: any) => m.usuario === 'caja')
+    expect((await visita('PUT', `/equipo/${caja.id}`, { nombre: 'x', rol: 'cajero', sucursalId: 1, activo: false })).estado).toBe(403)
+    expect((await visita('POST', `/equipo/${caja.id}/clave`, { clave: CLAVE })).estado).toBe(403)
+    expect((await visita('POST', '/mi-clave', { actual: 'farmacia', clave: CLAVE })).estado).toBe(403)
+  })
 })
