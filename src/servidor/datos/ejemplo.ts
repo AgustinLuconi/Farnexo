@@ -19,7 +19,7 @@ import { CLAVE_EJEMPLO, USUARIOS_EJEMPLO } from './usuarios.ts'
 import { apartarLote, moverStock, obtenerOCrearLote } from '../servicios/stock.ts'
 import { abrirTurno, cerrarTurno, moverCaja } from '../servicios/turnos.ts'
 import { cotizar, vender } from '../servicios/ventas.ts'
-import { reservarCita } from '../servicios/agenda.ts'
+import { atenderCita, cerrarCita, reservarCita } from '../servicios/agenda.ts'
 import { controlarEnvase, crearEncargo, prepararEncargo } from '../servicios/encargos.ts'
 import { crearPromocion } from '../servicios/promociones.ts'
 import { pedirTransferencia } from '../servicios/transferencias.ts'
@@ -284,12 +284,7 @@ export async function cargarEjemplo(db: Db, ahora = new Date(), avance: (parte: 
     if (falta?.sobraEn) await pedirTransferencia(ctx, { origenId: 2, items: [{ productoId: falta.productoId, cantidad: falta.sobraEn.cantidad }] })
     await pedirTransferencia(como(norte, ahora), { origenId: 1, items: [{ productoId: de(4), cantidad: 2 }] })
 
-    // Citas de hoy y de mañana, en horarios que todavía no pasaron.
-    const manana = sumarDias(hoy, 1)
-    for (const [servicioId, n, hora, fecha] of [[1, 1, '10:00', manana], [2, 5, '10:30', manana], [3, 6, '11:15', manana], [1, 0, '11:00', hoy], [3, 2, '17:30', hoy], [2, 8, '19:00', hoy]] as const) {
-      await reservarCita(ctx, { servicioId, clienteId: n + 1, nombre: CLIENTES[n]![0], telefono: '', fecha, hora, nota: '' })
-        .catch((e: unknown) => { if (!(e instanceof ErrorNegocio)) throw e })
-    }
+    await citasDeEjemplo(db, ahora)
   }
 
   // Un conteo reciente encontró un vencido en el estante y otros lotes que vencen pronto.
@@ -320,4 +315,33 @@ export async function cargarEjemplo(db: Db, ahora = new Date(), avance: (parte: 
   if (primero) await apartarLote(como(farmaceutico, parte(0.9)), primero.id, true)
   await cargarMostrador()
   avance(1)
+}
+
+/** Horario, servicio y cliente. Los servicios son control de presión, inyectable y vacuna. */
+const CITAS: [hora: string, servicioId: number, cliente: number][][] = [
+  [['09:30', 1, 0], ['10:15', 1, 4], ['11:00', 3, 1], ['16:30', 2, 5], ['17:30', 3, 2], ['19:00', 2, 8]],
+  [['10:00', 1, 1], ['10:30', 2, 5], ['11:15', 3, 6]],
+]
+
+/** Citas para hoy y mañana, si ese día todavía no tiene ninguna. Las que ya pasaron quedan atendidas. */
+export async function citasDeEjemplo(db: Db, ahora = new Date()) {
+  const persona = async (usuario: string) => (await una<Usuario>(db, 'SELECT id, nombre, usuario, rol, sucursal_id FROM usuario WHERE usuario = $1', [usuario]))!
+  const farmaceutico = await persona('farmaceutico')
+  const cajera = await persona('caja')
+  const siSePuede = async <T>(hacer: Promise<T>) => {
+    try { return await hacer } catch (e) { if (e instanceof ErrorNegocio) return undefined; throw e }
+  }
+  for (const [dias, citas] of CITAS.entries()) {
+    const fecha = sumarDias(fechaArgentina(ahora), dias)
+    if (await una(db, `SELECT 1 FROM cita WHERE sucursal_id = $1 AND (inicio AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = $2::date LIMIT 1`, [farmaceutico.sucursalId, fecha])) continue
+    // Se reservaron a primera hora, antes de que empiece la primera.
+    const temprano: Contexto = { db, usuario: farmaceutico, ahora: new Date(`${fecha}T08:00:00-03:00`) }
+    for (const [hora, servicioId, n] of citas) {
+      const cita = await siSePuede(reservarCita(temprano, { servicioId, clienteId: n + 1, nombre: CLIENTES[n]![0], telefono: '', fecha, hora, nota: '' }))
+      if (!cita || new Date(`${fecha}T${hora}:00-03:00`).getTime() + 20 * 60_000 > ahora.getTime()) continue
+      // Sin la caja abierta no se puede cobrar: esa persona no vino.
+      const atendida = await siSePuede(atenderCita({ db, usuario: cajera, ahora }, cita.id, 'efectivo').then(() => true))
+      if (!atendida) await cerrarCita(temprano, cita.id, 'ausente')
+    }
+  }
 }

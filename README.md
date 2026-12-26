@@ -2,6 +2,8 @@
 
 Gestión de una farmacia argentina, con las herramientas de una cadena: ventas con obra social, encargos para retirar, dos sucursales, turnos de caja, stock por lote, tratamientos crónicos, agenda y reportes.
 
+**[Probala en el navegador](https://agustinluconi.github.io/Farnexo/)**, sin instalar nada. Los datos son inventados y lo que cambies queda guardado solo en tu navegador.
+
 ![Inicio: ventas, lo que hay para hacer y los últimos siete días](docs/capturas/inicio.png)
 
 | Vender | En el celular |
@@ -139,7 +141,11 @@ Límites leídos el 23/12/2026 en la documentación de cada servicio. Cambian se
 | **[Render](https://render.com/docs/free)** con **[Neon](https://neon.com/docs/introduction/plans)** | 750 horas por mes. Se duerme a los 15 minutos y tarda cerca de un minuto en despertar. Neon da 1 GB por proyecto | Dos cuentas y el código en GitHub |
 | **Render solo** | Igual, pero su base gratis vence a los 30 días | Una cuenta. Sirve para una prueba corta |
 
-### Una demo pública en Railway
+### La demo en GitHub Pages
+
+Es la que corre entera en el navegador, gratis y sin servidor. Se activa una sola vez: en el repositorio, **Settings**, **Pages**, y en **Source** elegí **GitHub Actions**. Desde ahí se actualiza con cada cambio en `main`. Para publicarla en el momento, en **Actions** abrí **Publicar la demo** y tocá **Run workflow**.
+
+### Una demo con servidor en Railway
 
 Pasos:
 
