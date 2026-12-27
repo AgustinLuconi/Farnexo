@@ -2,7 +2,7 @@
 
 Gestión de una farmacia argentina, con las herramientas de una cadena: ventas con obra social, encargos para retirar, dos sucursales, turnos de caja, stock por lote, tratamientos crónicos, agenda y reportes.
 
-**[Probala en el navegador](https://agustinluconi.github.io/Farnexo/)**, sin instalar nada. Los datos son inventados y lo que cambies queda guardado solo en tu navegador.
+**[Probala en línea](https://farnexo.vercel.app)**, sin instalar nada. Los datos son inventados, los comparten todos los que entran y se renuevan cada día. Si el servidor estaba en reposo, la primera visita puede tardar un minuto o dos.
 
 ![Inicio: ventas, lo que hay para hacer y los últimos siete días](docs/capturas/inicio.png)
 
