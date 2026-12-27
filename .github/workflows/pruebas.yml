@@ -37,10 +37,6 @@ jobs:
           for i in $(seq 90); do curl -sf http://localhost:3100/api/salud && break; sleep 1; done
           curl -sfi -H 'content-type: application/json' -d '{"usuario":"titular","clave":"farmacia"}' http://localhost:3100/api/ingresar | tee /tmp/ingreso
           grep -qi '^set-cookie: sesion=.*Secure' /tmp/ingreso && grep -qi '^cache-control: no-store' /tmp/ingreso
-      - name: La configuración de Vercel es válida
-        run: |
-          API_URL=https://ejemplo.onrender.com/ node -e "import('./vercel.mjs').then(({ config }) => { if (config.rewrites[0].destination !== 'https://ejemplo.onrender.com/api/:path*') process.exit(1) })"
-          ! node -e "import('./vercel.mjs')" 2>/dev/null
       - name: Guardar la demo compilada
         uses: actions/upload-artifact@v4
         with: { name: demo, path: dist/demo, retention-days: 14 }

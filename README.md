@@ -151,7 +151,7 @@ La web va en Vercel, la API en Render y la base en Neon. Vercel reenvía `/api` 
 
 1. **Neon:** creá un proyecto en la región **AWS US East 1 (N. Virginia)**. En **Connect**, apagá **Connection pooling** y copiá la dirección. Es la conexión directa, la que necesitan las migraciones.
 2. **Render:** **New**, **Blueprint**, y elegí este repositorio. Lee [`render.yaml`](render.yaml) y te pide `DATABASE_URL`: pegá la de Neon. Cuando los registros digan «Listo para usar», copiá la dirección del servicio, por ejemplo `https://farnexo-api.onrender.com`.
-3. **Vercel:** **Add New**, **Project**, y elegí este repositorio. Antes de publicar cargá la variable `API_URL` con la dirección de Render. El resto sale de [`vercel.mjs`](vercel.mjs). Si después cambiás `API_URL`, volvé a publicar.
+3. **Vercel:** en [`vercel.json`](vercel.json), poné en `destination` la dirección de tu servicio de Render. Después **Add New**, **Project**, y elegí tu repositorio. No hace falta cargar ninguna variable.
 
 `render.yaml` deja una **demo**: con `DATOS_EJEMPLO=renovar`, la primera visita de cada día **borra toda la base** y vuelve a cargar los datos inventados. **No lo uses con datos que quieras conservar.**
 
