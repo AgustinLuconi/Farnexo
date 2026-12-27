@@ -34,10 +34,12 @@ import { Sesion, useUsuario } from './sesion.tsx'
 const alFallar = (error: Error, consulta?: { queryKey: readonly unknown[] }) => {
   if (error instanceof ErrorApi && error.codigo === 'sin_sesion' && consulta?.queryKey[0] !== '/yo') void cliente.invalidateQueries({ queryKey: ['/yo'] })
 }
+/** Sin conexión se prueba dos veces más. Si el servidor está despertando, durante unos cinco minutos. */
+const reintentar = (veces: number, error: Error) => error instanceof ErrorApi && (error.codigo === 'despertando' ? veces < 60 : error.estado === 0 && veces < 2)
 const cliente: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: (error, consulta) => alFallar(error, consulta) }),
   mutationCache: new MutationCache({ onError: (error) => alFallar(error) }),
-  defaultOptions: { queries: { staleTime: 5_000, retry: (veces, error) => veces < 2 && (error as ErrorApi).estado === 0 } },
+  defaultOptions: { queries: { staleTime: 5_000, retry: reintentar, retryDelay: (veces) => Math.min(1000 * 2 ** veces, 5000) } },
 })
 
 /** Al reiniciar la demo no tiene que quedar nada de lo anterior. */
@@ -50,7 +52,24 @@ export function App({ pie }: { pie?: React.ReactNode }) {
 function Puerta({ pie }: { pie?: React.ReactNode }) {
   const yo = useDatos<Usuario>('/yo')
   if (yo.error?.estado === 401) return <>{pie}<Ingreso /></>
+  if (yo.isPending) return <Arranque />
   return <Cargar consulta={yo}>{(usuario) => <Sesion value={usuario}>{pie}<Estructura key={usuario.sucursalId} /></Sesion>}</Cargar>
+}
+
+/** Casi siempre dura un instante. Si tarda, explica por qué. */
+function Arranque() {
+  const [tarda, setTarda] = useState(false)
+  useEffect(() => {
+    const espera = setTimeout(() => setTarda(true), 3000)
+    return () => clearTimeout(espera)
+  }, [])
+  return (
+    <main className="carga">
+      <Logo />
+      <progress aria-label="Conectando con el servidor" />
+      <p role="status">{tarda ? 'El servidor estaba en reposo y se está despertando. Puede tardar unos minutos: no hace falta recargar.' : 'Cargando…'}</p>
+    </main>
+  )
 }
 
 type Entrada = { a: string; texto: string; icono: NombreIcono; /** En el celular va en la barra de abajo. Lo demás está en «Más». */ abajo?: boolean; tecnico?: boolean; titular?: boolean }

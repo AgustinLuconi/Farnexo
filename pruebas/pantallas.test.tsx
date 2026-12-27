@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { expect, test } from 'vitest'
 import { fechaArgentina } from '../src/compartido/fechas.ts'
+import { usarTransporte } from '../src/web/api.ts'
+import { App, olvidarTodo } from '../src/web/App.tsx'
 import { entrar, escribir, ir, persona, tocar } from './persona.tsx'
 
 test('vender con receta y obra social, y ver el comprobante', async () => {
@@ -157,4 +160,16 @@ test('apartar un lote y devolverlo; contar un producto; subir precios; cobrar un
   const dialogo = await screen.findByRole('dialog', { name: /^Cobrar a/ })
   await persona.click(within(dialogo).getByRole('button', { name: 'Cobrar' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Cobrar' })).toBeNull())
+})
+
+test('si el servidor está despertando, espera y entra solo', async () => {
+  let dormido = 2
+  const anterior = usarTransporte(async (p) => dormido-- > 0 ? new Response('<html>', { status: 502 }) : anterior(p))
+  try {
+    olvidarTodo()
+    render(<MemoryRouter><App /></MemoryRouter>)
+    expect(await screen.findByRole('progressbar', { name: 'Conectando con el servidor' })).toBeTruthy()
+    await persona.click(await screen.findByRole('button', { name: /^Titular/ }, { timeout: 10_000 }))
+    await screen.findByRole('heading', { name: 'Para hacer hoy' })
+  } finally { usarTransporte(anterior) }
 })

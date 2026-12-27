@@ -1,0 +1,22 @@
+# El servidor en Render. La web va en Vercel (vercel.mjs) y la base en Neon.
+services:
+  - type: web
+    name: farnexo-api
+    runtime: node
+    plan: free
+    region: virginia # La misma zona que la base: cada pantalla hace varias consultas.
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/salud
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: 22.x
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # La conexión directa de Neon, sin "-pooler". Render la pide al crear el servicio.
+        sync: false
+      # SOLO PARA LA DEMO: cada día BORRA TODA LA BASE y vuelve a cargar los datos inventados.
+      # Para una farmacia propia sacá estas dos líneas y definí CODIGO_INSTALACION.
+      - key: DATOS_EJEMPLO
+        value: renovar

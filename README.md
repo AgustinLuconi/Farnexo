@@ -133,29 +133,37 @@ Tampoco incluye medicamentos fraccionados ni recetarios en papel.
 
 ## Publicarla
 
-Límites leídos el 23/12/2026 en la documentación de cada servicio. Cambian seguido.
+Límites leídos entre el 23 y el 27/12/2026 en la documentación de cada servicio. Cambian seguido.
 
 | Opción | Gratis | Qué necesitás |
 |---|---|---|
-| **[Railway](https://docs.railway.com/pricing/free-plan)**, recomendada | US$ 5 de uso por mes. Un proyecto con hasta 3 servicios y la base incluida (0,5 GB). Se duerme sin uso y despierta con la próxima visita | Una cuenta y el código en GitHub. Sin tarjeta |
-| **[Render](https://render.com/docs/free)** con **[Neon](https://neon.com/docs/introduction/plans)** | 750 horas por mes. Se duerme a los 15 minutos y tarda cerca de un minuto en despertar. Neon da 1 GB por proyecto | Dos cuentas y el código en GitHub |
+| **[Railway](https://docs.railway.com/pricing/free-plan)** | US$ 5 de uso por mes. Un proyecto con hasta 3 servicios y la base incluida (0,5 GB). Se duerme sin uso y despierta con la próxima visita | Una cuenta y el código en GitHub. Sin tarjeta |
+| **Vercel, [Render](https://render.com/docs/free) y [Neon](https://neon.com/docs/introduction/plans)** | Render: 750 horas por mes. Se duerme a los 15 minutos y tarda cerca de un minuto en despertar. Neon da 1 GB por proyecto | Tres cuentas y el código en GitHub |
 | **Render solo** | Igual, pero su base gratis vence a los 30 días | Una cuenta. Sirve para una prueba corta |
 
 ### La demo en GitHub Pages
 
 Es la que corre entera en el navegador, gratis y sin servidor. Se activa una sola vez: en el repositorio, **Settings**, **Pages**, y en **Source** elegí **GitHub Actions**. Desde ahí se actualiza con cada cambio en `main`. Para publicarla en el momento, en **Actions** abrí **Publicar la demo** y tocá **Run workflow**.
 
-### Una demo con servidor en Railway
+### Con servidor: Vercel, Render y Neon
 
-Pasos:
+La web va en Vercel, la API en Render y la base en Neon. Vercel reenvía `/api` a Render, así que el navegador ve un solo dominio y la sesión funciona sin configurar nada más. Hacelo en este orden:
+
+1. **Neon:** creá un proyecto en la región **AWS US East 1 (N. Virginia)**. En **Connect**, apagá **Connection pooling** y copiá la dirección. Es la conexión directa, la que necesitan las migraciones.
+2. **Render:** **New**, **Blueprint**, y elegí este repositorio. Lee [`render.yaml`](render.yaml) y te pide `DATABASE_URL`: pegá la de Neon. Cuando los registros digan «Listo para usar», copiá la dirección del servicio, por ejemplo `https://farnexo-api.onrender.com`.
+3. **Vercel:** **Add New**, **Project**, y elegí este repositorio. Antes de publicar cargá la variable `API_URL` con la dirección de Render. El resto sale de [`vercel.mjs`](vercel.mjs). Si después cambiás `API_URL`, volvé a publicar.
+
+`render.yaml` deja una **demo**: con `DATOS_EJEMPLO=renovar`, la primera visita de cada día **borra toda la base** y vuelve a cargar los datos inventados. **No lo uses con datos que quieras conservar.**
+
+En el plan gratis Render se duerme a los 15 minutos sin visitas y tarda cerca de un minuto en despertar. La primera visita del día tarda más, porque recarga los datos. Mientras tanto la web muestra que está esperando y entra sola.
+
+### Con servidor: todo en Railway
 
 1. Hacé un fork de este repositorio.
 2. Creá un proyecto desde tu fork y agregale una base PostgreSQL.
-3. En las variables del servicio cargá `DATABASE_URL` con el valor `${{Postgres.DATABASE_URL}}`, `NODE_ENV` con `production` y `DATOS_EJEMPLO` con `renovar`.
+3. En las variables del servicio cargá `DATABASE_URL` con el valor `${{Postgres.DATABASE_URL}}`, `NODE_ENV` con `production` y, si es una demo, `DATOS_EJEMPLO` con `renovar`.
 4. Generá un dominio público.
-
-El paso 3 deja una demo con la clave a la vista que se renueva sola. **No uses `DATOS_EJEMPLO` con datos que quieras conservar.**
 
 ### Una farmacia propia
 
-Igual que arriba, pero **sin** `DATOS_EJEMPLO` y con `CODIGO_INSTALACION`, un texto largo que elijas vos. Al abrir la aplicación por primera vez te lo pide para crear la farmacia. Si no lo definís, el servidor inventa uno y lo muestra en sus registros. Usá un plan que no borre la base y que haga copias de seguridad.
+Igual que arriba, pero **sin** `DATOS_EJEMPLO` y con `CODIGO_INSTALACION`, un texto largo que elijas vos. En Render, sacá `DATOS_EJEMPLO` de `render.yaml` antes de crear el servicio. Al abrir la aplicación por primera vez te pide el código para crear la farmacia. Si no lo definís, el servidor inventa uno y lo muestra en sus registros. Usá planes que no borren la base, no se duerman y hagan copias de seguridad.
