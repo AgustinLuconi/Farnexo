@@ -1,4 +1,4 @@
-# El servidor en Render. La web va en Vercel (vercel.mjs) y la base en Neon.
+# El servidor en Render. La web va en Vercel (vercel.json) y la base en Neon.
 services:
   - type: web
     name: farnexo-api
