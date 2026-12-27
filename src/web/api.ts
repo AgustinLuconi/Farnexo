@@ -14,7 +14,8 @@ export class ErrorApi extends Error {
 /** Cómo viaja un pedido. En la demo se reemplaza por una API que corre dentro del navegador. */
 type Transporte = (pedido: Request) => Promise<Response>
 let transporte: Transporte = (pedido) => fetch(pedido)
-export const usarTransporte = (nuevo: Transporte) => { transporte = nuevo }
+/** Devuelve el anterior, por si hay que volver a ponerlo. */
+export const usarTransporte = (nuevo: Transporte): Transporte => { const anterior = transporte; transporte = nuevo; return anterior }
 
 export async function pedir<T>(metodo: 'GET' | 'POST' | 'PUT', ruta: string, cuerpo?: unknown): Promise<T> {
   let respuesta: Response
@@ -27,6 +28,8 @@ export async function pedir<T>(metodo: 'GET' | 'POST' | 'PUT', ruta: string, cue
   } catch {
     throw new ErrorApi('No hay conexión con el servidor. Revisá internet y probá de nuevo.', 0, 'red')
   }
+  // Un servidor gratuito se duerme sin uso. Mientras despierta contesta él, o el intermediario, con uno de estos.
+  if ([502, 503, 504].includes(respuesta.status)) throw new ErrorApi('El servidor se está despertando. Esperá un momento y probá de nuevo.', respuesta.status, 'despertando')
   const datos = await respuesta.json().catch(() => ({ mensaje: 'El servidor respondió algo inesperado. Probá de nuevo.', codigo: 'red' }))
   if (!respuesta.ok) throw new ErrorApi(datos.mensaje, respuesta.status, datos.codigo)
   return datos as T
