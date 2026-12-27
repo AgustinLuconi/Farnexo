@@ -157,6 +157,8 @@ describe('compras', () => {
   })
 
   test('un lote se aparta, deja de venderse y se devuelve', async () => {
+    // Los lotes vencen a fin de mes: con el aviso normal, algunos días no hay ninguno por vencer sin apartar.
+    await db.filas('UPDATE configuracion SET dias_aviso_vencimiento = 150 WHERE id = 1')
     const lote = (await bien(farmaceutico('GET', '/vencimientos'))).find((l: any) => !l.apartado && l.dias >= 0)
     const antes = await bien(titular('GET', `/productos/${lote.productoId}`))
     expect((await farmaceutico('POST', '/devoluciones', { proveedorId: lote.proveedorId, lotes: [lote.id] })).datos.mensaje).toContain('apartá')
