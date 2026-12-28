@@ -148,7 +148,9 @@ test('apartar un lote y devolverlo; contar un producto; subir precios; cobrar un
   expect(await screen.findByText(/Conteo de estante$/)).toBeTruthy()
 
   await ir('Precios')
-  await persona.selectOptions(await screen.findByLabelText('Laboratorio'), 'Jarilla')
+  // La lista aparece vacía y se completa cuando llegan los laboratorios.
+  await screen.findByRole('option', { name: 'Jarilla' })
+  await persona.selectOptions(screen.getByLabelText('Laboratorio'), 'Jarilla')
   await tocar('Ver cómo quedan')
   await tocar('Aplicar precios nuevos')
   expect(await screen.findByText(/^Listo: cambió/)).toBeTruthy()

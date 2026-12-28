@@ -30,7 +30,7 @@ test('un encargo de punta a punta: anotarlo, reservar, controlar cada envase, en
   await screen.findByText('Venta registrada.')
   await ir('Encargos')
   expect(await screen.findByRole('link', { name: /Prueba Encargo/ })).toBeTruthy()
-  expect(screen.getByRole('heading', { name: /^Entregados/ })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: /^Entregados/ })).toBeTruthy()
 })
 
 test('dejar una venta en espera y atender a otro cliente', async () => {
