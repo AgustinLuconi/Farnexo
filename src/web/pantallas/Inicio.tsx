@@ -6,6 +6,7 @@ import { useDatos } from '../api.ts'
 import { Cargar, Etiqueta, Indicador, Pantalla, plural, Seccion, Vacio } from '../componentes/basicos.tsx'
 import { Icono } from '../componentes/dibujos.tsx'
 import { Barras } from '../componentes/Barras.tsx'
+import { OfrecerRecorrido } from '../recorrido.tsx'
 import { useUsuario } from '../sesion.tsx'
 
 const DIA = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' })
@@ -18,6 +19,7 @@ export function Inicio() {
   const fecha = HOY.format(new Date())
   return (
     <Pantalla titulo={`${fecha[0]!.toUpperCase()}${fecha.slice(1)}`} bajada={`${usuario.nombre}, sucursal ${usuario.sucursal}`} ancha>
+      <OfrecerRecorrido />
       {turno.data === null && (
         <div className="turno">
           <p><strong>Tu caja está cerrada</strong>Abrí un turno para empezar a vender</p>

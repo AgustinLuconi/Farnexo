@@ -53,7 +53,7 @@ export function olvidarVentas() {
 
 /** Abre una venta ya cargada, por ejemplo la de un encargo. Las que estaban en curso quedan en espera. */
 export function empezarVenta(b: Borrador) {
-  const ventas = leer().ventas.filter((v) => v.items.length > 0 && v.encargo?.id !== b.encargo?.id)
+  const ventas = leer().ventas.filter((v) => v.items.length > 0 && (!b.encargo || v.encargo?.id !== b.encargo.id))
   escribir({ activa: b.clave, ventas: [...ventas, b] })
 }
 
