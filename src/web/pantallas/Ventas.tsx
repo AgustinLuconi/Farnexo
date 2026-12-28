@@ -6,6 +6,7 @@ import { NOMBRE_MEDIO } from '../../compartido/reglas.ts'
 import type { VentaDetalle, VentaResumen } from '../../compartido/tipos.ts'
 import { pedir, useAccion, useDatos } from '../api.ts'
 import { Campo, Cargar, Dialogo, Etiqueta, Fallo, Pantalla, Seccion } from '../componentes/basicos.tsx'
+import { ImprimirComprobante } from '../componentes/Comprobante.tsx'
 import { useUsuario } from '../sesion.tsx'
 import { EtiquetaReceta } from './ObrasSociales.tsx'
 
@@ -37,7 +38,7 @@ export function VerVenta() {
   return (
     <Cargar consulta={useDatos<VentaDetalle>(`/ventas/${id}`)}>{(v) => (
       <Pantalla titulo={`Venta ${v.numero}`} volver={{ a: '/ventas', texto: 'Ventas' }}
-        accion={v.estado === 'emitida' && esTecnico && <button onClick={() => setAnulando(true)}>Anular</button>}>
+        accion={<><ImprimirComprobante v={v} />{v.estado === 'emitida' && esTecnico && <button onClick={() => setAnulando(true)}>Anular</button>}</>}>
         {recien && v.estado === 'emitida' && <div className="nota bien"><p><strong>Venta registrada.</strong> {v.aCargo > 0 && `Cobraste ${pesos(v.aCargo)}.`}</p><Link className="boton principal" to="/vender">Nueva venta</Link></div>}
         {v.estado === 'anulada' && <p className="nota malo">Anulada. {v.motivoAnulacion}</p>}
         <p className="subtitulo">{fechaHora(v.creado)}, {v.cliente ?? 'consumidor final'}. Atendió {v.vendedor}.</p>

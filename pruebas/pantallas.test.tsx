@@ -175,3 +175,26 @@ test('si el servidor está despertando, espera y entra solo', async () => {
     await screen.findByRole('heading', { name: 'Para hacer hoy' })
   } finally { usarTransporte(anterior) }
 })
+
+test('el recorrido prepara una venta, se cobra y se imprime el comprobante', async () => {
+  localStorage.clear()
+  let impresiones = 0
+  window.print = () => { impresiones++ }
+  await entrar('Titular')
+  await tocar('Empezar el recorrido')
+  const recorrido = await screen.findByRole('complementary', { name: 'Recorrido' })
+  expect(within(recorrido).getByText('Paso 1 de 4')).toBeTruthy()
+  await tocar(/^Cobrar \$/)
+  await screen.findByText('La venta quedó registrada')
+  await tocar('Imprimir')
+  expect(impresiones).toBe(1)
+  const papel = document.querySelector('body > .papel')!.textContent
+  expect(papel).toContain('Sin valor fiscal')
+  expect(papel).toContain('Enalapril')
+  for (const titulo of ['Lo que está por vencer', 'El cierre de caja es a ciegas', 'Cómo viene la farmacia']) {
+    await tocar('Siguiente')
+    await within(recorrido).findByRole('heading', { name: titulo })
+  }
+  await tocar('Terminar')
+  expect(await screen.findByRole('button', { name: 'Ver el recorrido' })).toBeTruthy()
+})
