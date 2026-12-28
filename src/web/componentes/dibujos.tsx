@@ -25,6 +25,7 @@ const ICONOS = {
   mas: <path d="M12 5v14M5 12h14" />,
   codigo: <path d="M4 5v14M7.5 5v14M11 5v14M14 5v14M17 5v14M20 5v14" />,
   seguir: <path d="M9.5 6l6 6-6 6" />,
+  cerrar: <path d="M6 6l12 12M18 6L6 18" />,
   abrir: <path d="M7 10l5 5 5-5" />,
 } satisfies Record<string, ReactNode>
 export type NombreIcono = keyof typeof ICONOS

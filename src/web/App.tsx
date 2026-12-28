@@ -28,6 +28,7 @@ import { Tratamientos } from './pantallas/Tratamientos.tsx'
 import { Vencimientos } from './pantallas/Vencimientos.tsx'
 import { Vender } from './pantallas/Vender.tsx'
 import { Ventas, VerVenta } from './pantallas/Ventas.tsx'
+import { cerrarRecorrido, Recorrido } from './recorrido.tsx'
 import { Sesion, useUsuario } from './sesion.tsx'
 
 /** Si la sesión venció mientras se trabajaba, se vuelve a preguntar quién es y aparece el ingreso. */
@@ -142,6 +143,7 @@ function Estructura() {
         <Yo />
       </header>
       <div className="contenido">
+        <Recorrido />
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/vender" element={<Vender />} />
@@ -215,6 +217,7 @@ function Yo() {
   const salir = useAccion(() => pedir('POST', '/salir'), () => {
     // Nada de lo que vio esta persona tiene que quedar para la que entre después.
     olvidarVentas()
+    cerrarRecorrido()
     navegar('/')
     cache.removeQueries({ predicate: (q) => q.queryKey[0] !== '/yo' })
   })
