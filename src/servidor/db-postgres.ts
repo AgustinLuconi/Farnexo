@@ -10,7 +10,13 @@ const consulta = (cliente: pg.Pool | pg.PoolClient): Consulta => ({
 })
 
 export function conectarPostgres(url: string): Db {
-  const pool = new pg.Pool({ connectionString: url, max: 10 })
+  const pool = new pg.Pool({
+    connectionString: url,
+    max: 10,
+    // PostgreSQL compila (JIT) las consultas que cree caras. Las de acá son cortas: compilar la de cada venta tardaba
+    // 30 ms y correrla, menos de 1.
+    onConnect: async (cliente) => { await cliente.query('SET jit = off') },
+  })
   pool.on('error', (e) => console.error('Se cortó una conexión con la base:', e.message))
   /** Si dos transacciones se esperan una a la otra, PostgreSQL corta una sin guardar nada: esa se intenta de nuevo. */
   async function transaccion<T>(hacer: (tx: Consulta) => Promise<T>, intento = 1): Promise<T> {
